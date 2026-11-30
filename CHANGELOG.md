@@ -1,3 +1,10 @@
+## 1.4.8 — Telefon ve Wear OS görsel bütünlüğü
+- Seçilen Garajım logosu, yalnızca ayarlarda ve uygulama simgesinde değil, telefonun ana gezinme çubuğunda da görünür.
+- Wear OS'nin dört sayfa başlığı aynı seçili logo ile eşleşir; tema veya logo güncellemesi saat arayüzüne uygulanır.
+- Saat sayfaları arasında daha yumuşak geçişler ve ekran kenarındaki sistem geri hareketini koruyan yatay kaydırma davranışı eklendi.
+- Telefon/saat markalama, sayfa geçişi ve kenar hareketi için regresyon kontrolleri eklendi.
+- Doğrulama sınırı: kaynak ve statik testler gerçek cihazda görsel yerleşim, animasyon akıcılığı veya sistem geri hareketini tek başına doğrulamaz; Android/Wear OS derlemesi ve cihaz testi gerekir.
+
 ## 1.4.7 — Kayıt güvenilirliği ve GitHub sürümü
 - Kilometre, yakıt ve servis kayıtlarında boş, negatif veya tutarsız değerler engellenir; kilometre düşüşünde kullanıcıdan onay alınır.
 - Yakıt kaydında hızlı çift dokunuşla yinelenen kayıt oluşması önlenir; kayıt başarısız olursa geçici değişiklikler geri alınır.

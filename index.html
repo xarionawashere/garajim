@@ -129,6 +129,8 @@
   .brand-logo-option.active { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
   .brand-logo-preview { width:38px; height:38px; flex:0 0 38px; border-radius:12px; display:flex; align-items:center; justify-content:center; background:rgba(var(--accent-rgb),.12); color:var(--accent); }
   .brand-logo-preview svg { width:25px; height:25px; }
+  .app-brand-mark { width:24px; height:24px; flex:0 0 24px; display:flex; align-items:center; justify-content:center; }
+  .app-brand-mark svg { width:22px; height:22px; display:block; }
   .theme-pack {
     width: 100%; padding: 10px 12px; border-radius: 14px; border: 2px solid var(--border);
     background: var(--card); text-align: left; cursor: pointer; transition: border-color .15s, transform .12s;
@@ -893,7 +895,7 @@ html.light .ach-shell{background:#f4f6fa;color:#152033;border-color:rgba(15,23,4
 <nav id="bottomNav" class="fixed bottom-0 left-0 right-0 z-50 border-t border-white/10 bg-[#0a0a0a]/95 backdrop-blur-xl px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
   <div class="max-w-lg mx-auto grid grid-cols-4 gap-1">
     <button onclick="showTab('garage')" id="tabGarage" class="tab-btn active flex flex-col items-center gap-0.5 py-2 rounded-xl text-accent">
-      <i class="fa-solid fa-warehouse text-lg"></i>
+      <span id="appBrandMark" class="app-brand-mark" role="img" aria-label="Seçili Garajım logosu"></span>
       <span class="text-[10px] font-semibold">Garajım</span>
     </button>
     <button onclick="showTab('ride')" id="tabRide" class="tab-btn flex flex-col items-center gap-0.5 py-2 rounded-xl text-slate-500">

@@ -82,9 +82,14 @@ public class WearMainActivity extends Activity implements DataClient.OnDataChang
     private String lastMusicArt = null;
     private android.view.View pageCockpit, pageMore;
     private final java.util.ArrayList<LinearLayout> wearPages = new java.util.ArrayList<>();
+    private final java.util.ArrayList<android.widget.ImageView> wearBrandLogoViews = new java.util.ArrayList<>();
+    private final java.util.ArrayList<TextView> wearPageHeadings = new java.util.ArrayList<>();
     private TextView wearPageDots;
+    private android.widget.ScrollView wearScroll;
     private int currentWearPage = 0;
+    private String selectedWearLogoId = "garage";
     private float swipeDownX, swipeDownY;
+    private boolean swipeStartedAtEdge = false;
     private int themeBg = Color.rgb(10,10,10), themeSurface = Color.rgb(20,20,20), themeAccent = Color.rgb(239,68,68), themeText = Color.rgb(241,245,249), themeMuted = Color.rgb(148,163,184);
     private MiniRouteView miniMap;
     private Button btnToggle, btnVehicle, btnPendingSummary;
@@ -153,12 +158,22 @@ public class WearMainActivity extends Activity implements DataClient.OnDataChang
     }
 
     @Override public boolean dispatchTouchEvent(android.view.MotionEvent ev) {
-        if (ev.getAction()==android.view.MotionEvent.ACTION_DOWN) { swipeDownX=ev.getX(); swipeDownY=ev.getY(); }
+        if (ev.getAction()==android.view.MotionEvent.ACTION_DOWN) {
+            swipeDownX=ev.getX(); swipeDownY=ev.getY();
+            int screenWidth = getResources().getDisplayMetrics().widthPixels;
+            float edge = dp(22);
+            // Leave the system's edge-back gesture available to Wear OS.
+            swipeStartedAtEdge = swipeDownX <= edge || (screenWidth > 0 && swipeDownX >= screenWidth - edge);
+        }
         if (ev.getAction()==android.view.MotionEvent.ACTION_UP) {
             float dx=ev.getX()-swipeDownX, dy=ev.getY()-swipeDownY;
-            if (!wearPages.isEmpty() && Math.abs(dx)>dp(48) && Math.abs(dx)>Math.abs(dy)*1.35f) {
+            boolean startedAtEdge = swipeStartedAtEdge;
+            swipeStartedAtEdge = false;
+            if (!startedAtEdge && !wearPages.isEmpty() && Math.abs(dx)>dp(48) && Math.abs(dx)>Math.abs(dy)*1.35f) {
                 showWearPage(currentWearPage + (dx<0 ? 1 : -1)); return true;
             }
+        } else if (ev.getAction()==android.view.MotionEvent.ACTION_CANCEL) {
+            swipeStartedAtEdge = false;
         }
         return super.dispatchTouchEvent(ev);
     }
@@ -1380,6 +1395,7 @@ public class WearMainActivity extends Activity implements DataClient.OnDataChang
     private void setupWearPages() {
         try {
             android.widget.ScrollView scroll = (android.widget.ScrollView) findViewById(android.R.id.content).getRootView().findViewById(R.id.wearConnection).getParent().getParent();
+            wearScroll = scroll;
             // Existing XML has one content column. Move its existing controls into four real pages
             // without recreating IDs, so the mature ride/navigation/media wiring remains intact.
             View contentCandidate = findViewById(R.id.wearConnection);
@@ -1387,6 +1403,8 @@ public class WearMainActivity extends Activity implements DataClient.OnDataChang
             while (content != null && !(content instanceof LinearLayout && content.getParent() instanceof android.widget.ScrollView)) content = (ViewGroup) content.getParent();
             if (!(content instanceof LinearLayout)) return;
             LinearLayout column = (LinearLayout) content;
+            selectedWearLogoId = LauncherIconManager.normalize(getSharedPreferences("garajim_branding", MODE_PRIVATE).getString("logoId", "garage"));
+            wearPages.clear(); wearBrandLogoViews.clear(); wearPageHeadings.clear();
             java.util.ArrayList<View> old = new java.util.ArrayList<>();
             for (int i=0; i<column.getChildCount(); i++) old.add(column.getChildAt(i));
             column.removeAllViews();
@@ -1394,8 +1412,20 @@ public class WearMainActivity extends Activity implements DataClient.OnDataChang
             for (int p=0; p<4; p++) {
                 LinearLayout page = new LinearLayout(this); page.setOrientation(LinearLayout.VERTICAL); page.setGravity(Gravity.CENTER_HORIZONTAL);
                 page.setPadding(dp(8), dp(5), dp(8), dp(5)); page.setTag("wear-page-"+p);
-                TextView heading = new TextView(this); heading.setText(names[p]); heading.setGravity(Gravity.CENTER); heading.setTextSize(10); heading.setLetterSpacing(.12f); heading.setTextColor(themeAccent);
-                LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, dp(24)); hp.bottomMargin=dp(3); page.addView(heading,hp);
+                LinearLayout pageHeader = new LinearLayout(this);
+                pageHeader.setOrientation(LinearLayout.HORIZONTAL);
+                pageHeader.setGravity(Gravity.CENTER);
+                android.widget.ImageView brand = new android.widget.ImageView(this);
+                brand.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+                brand.setContentDescription("Seçili Garajım logosu");
+                LinearLayout.LayoutParams brandParams = new LinearLayout.LayoutParams(dp(20), dp(20));
+                brandParams.rightMargin = dp(6);
+                pageHeader.addView(brand, brandParams);
+                wearBrandLogoViews.add(brand);
+                TextView heading = new TextView(this); heading.setText(names[p]); heading.setGravity(Gravity.CENTER_VERTICAL); heading.setTextSize(10); heading.setLetterSpacing(.12f); heading.setTextColor(themeAccent);
+                pageHeader.addView(heading, new LinearLayout.LayoutParams(-2, -1));
+                wearPageHeadings.add(heading);
+                LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, dp(26)); hp.bottomMargin=dp(3); page.addView(pageHeader,hp);
                 wearPages.add(page); column.addView(page, new LinearLayout.LayoutParams(-1, -2));
             }
             for (int i=0; i<old.size(); i++) {
@@ -1408,7 +1438,9 @@ public class WearMainActivity extends Activity implements DataClient.OnDataChang
                 if (v.getParent() instanceof ViewGroup) ((ViewGroup)v.getParent()).removeView(v);
                 wearPages.get(target).addView(v);
             }
+            updateWearPageBranding(selectedWearLogoId);
             wearPageDots = new TextView(this); wearPageDots.setGravity(Gravity.CENTER); wearPageDots.setTextSize(11); wearPageDots.setTextColor(themeMuted);
+            wearPageDots.setContentDescription("Saat ekranı 1 / 4");
             column.addView(wearPageDots, new LinearLayout.LayoutParams(-1, dp(22)));
             // Gesture handling lives in dispatchTouchEvent so buttons remain fully clickable.
             scroll.setOnTouchListener((v, e) -> false);
@@ -1418,17 +1450,52 @@ public class WearMainActivity extends Activity implements DataClient.OnDataChang
     private void showWearPage(boolean cockpit) { showWearPage(cockpit ? 0 : 3); }
     private void showWearPage(int page) {
         if (wearPages.isEmpty()) return;
-        currentWearPage = Math.max(0, Math.min(wearPages.size()-1, page));
-        for (int i=0; i<wearPages.size(); i++) wearPages.get(i).setVisibility(i==currentWearPage ? View.VISIBLE : View.GONE);
+        int previousPage = currentWearPage;
+        int nextPage = Math.max(0, Math.min(wearPages.size()-1, page));
+        boolean changed = nextPage != previousPage;
+        currentWearPage = nextPage;
+        for (int i=0; i<wearPages.size(); i++) {
+            LinearLayout pageView = wearPages.get(i);
+            pageView.animate().cancel();
+            if (i == currentWearPage) {
+                pageView.setVisibility(View.VISIBLE);
+                if (changed) {
+                    pageView.setAlpha(0f);
+                    pageView.setTranslationX(currentWearPage > previousPage ? dp(14) : -dp(14));
+                    pageView.animate().alpha(1f).translationX(0f).setDuration(160L).setInterpolator(new DecelerateInterpolator()).start();
+                } else {
+                    pageView.setAlpha(1f);
+                    pageView.setTranslationX(0f);
+                }
+            } else {
+                pageView.setVisibility(View.GONE);
+                pageView.setAlpha(1f);
+                pageView.setTranslationX(0f);
+            }
+        }
+        if (wearScroll != null) wearScroll.scrollTo(0, 0);
         if (wearPageDots != null) {
             StringBuilder dots=new StringBuilder(); for(int i=0;i<wearPages.size();i++) dots.append(i==currentWearPage ? "●" : "○").append(i==wearPages.size()-1?"":"  ");
             wearPageDots.setText(dots.toString());
+            wearPageDots.setContentDescription("Saat ekranı " + (currentWearPage + 1) + " / " + wearPages.size());
+        }
+    }
+
+    private void updateWearPageBranding(String logoId) {
+        selectedWearLogoId = LauncherIconManager.normalize(logoId);
+        String resourceName = "ic_launcher_logo_" + selectedWearLogoId;
+        int drawableId = getResources().getIdentifier(resourceName, "drawable", getPackageName());
+        if (drawableId == 0) drawableId = R.drawable.ic_launcher_logo_garage;
+        for (android.widget.ImageView logoView : wearBrandLogoViews) {
+            logoView.setImageResource(drawableId);
+            logoView.setContentDescription("Garajım logosu: " + selectedWearLogoId);
         }
     }
 
     private void applyPhoneTheme(String pack, String mode, String logoId) {
         String id = pack == null ? "dark-red" : pack;
-        LauncherIconManager.apply(this, logoId);
+        selectedWearLogoId = LauncherIconManager.normalize(logoId);
+        LauncherIconManager.apply(this, selectedWearLogoId);
         int bg=Color.rgb(10,10,10), surface=Color.rgb(20,20,20), accent=Color.rgb(239,68,68), fg=Color.rgb(241,245,249), muted=Color.rgb(148,163,184);
         switch(id) {
             case "white-red": bg=0xFFF5F5F7; surface=Color.WHITE; accent=0xFFE11D48; fg=0xFF0F172A; muted=0xFF64748B; break;
@@ -1459,7 +1526,9 @@ public class WearMainActivity extends Activity implements DataClient.OnDataChang
         themeBg=bg; themeSurface=surface; themeAccent=accent; themeText=fg; themeMuted=muted;
         runOnUiThread(() -> {
             View root=findViewById(android.R.id.content); if(root!=null) root.setBackgroundColor(themeBg);
-            for (LinearLayout page: wearPages) { page.setBackgroundColor(themeBg); tintThemeTree(page); if (page.getChildCount()>0 && page.getChildAt(0) instanceof TextView) ((TextView)page.getChildAt(0)).setTextColor(themeAccent); }
+            for (LinearLayout page: wearPages) { page.setBackgroundColor(themeBg); tintThemeTree(page); }
+            for (TextView heading : wearPageHeadings) heading.setTextColor(themeAccent);
+            updateWearPageBranding(selectedWearLogoId);
             if (wearPageDots!=null) wearPageDots.setTextColor(themeMuted);
         });
     }
