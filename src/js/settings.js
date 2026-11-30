@@ -36,6 +36,14 @@ function themePref() { return localStorage.getItem('garaj_theme') || 'dark'; }
       b.classList.toggle('active', active);
       b.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
+    // Keep the visible phone UI in sync with the selected launcher logo.
+    const appMark = document.getElementById('appBrandMark');
+    if (appMark) {
+      appMark.innerHTML = brandLogoSvg(id);
+      const chosen = BRAND_LOGOS.find(x => x.id === id);
+      appMark.dataset.logoId = id;
+      appMark.setAttribute('aria-label', chosen ? 'Garajım logosu: ' + chosen.name : 'Garajım logosu');
+    }
   }
   function buildBrandLogoOptions() {
     const box = document.getElementById('brandLogoOptions');
