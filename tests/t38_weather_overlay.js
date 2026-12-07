@@ -19,4 +19,10 @@ check(/current=weather_code,temperature_2m,precipitation/.test(ride)
   && /rideWeatherApply\(mode, cur\.temperature_2m, code\)/.test(ride),
   'Bölgenin güncel hava kodu yağmur/kar efektine dönüştürülür');
 
+check(/ride\.weather\.fetching = true/.test(ride)
+  && /ride\.weather\.fetching = false/.test(ride)
+  && /ride\.weather\.lastFetch = Date\.now\(\)/.test(ride)
+  && /Başarısız istek önbelleğe alınmaz/.test(ride),
+  'Geçici ağ hatasından sonra hava durumu yeniden denenebilir');
+
 process.exit(failures ? 1 : 0);
