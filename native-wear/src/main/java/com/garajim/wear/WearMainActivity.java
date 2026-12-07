@@ -136,6 +136,7 @@ public class WearMainActivity extends Activity implements DataClient.OnDataChang
     private double summaryDistM = 0, summaryAvgKmh = 0, summaryMaxKmh = 0;
     private int summaryElapsedSec = 0;
     private AlertDialog summaryDialog;
+    private AlertDialog ownerConsoleGateDialog;
     private final List<VehicleOption> vehicles = new ArrayList<>();
     private final ArrayDeque<JSONObject> achievementCelebrationQueue = new ArrayDeque<>();
     private FrameLayout achievementOverlay;
@@ -319,7 +320,7 @@ public class WearMainActivity extends Activity implements DataClient.OnDataChang
         pin.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         pin.setSingleLine(true);
         pin.setHint("6–12 haneli PIN");
-        AlertDialog gate = new AlertDialog.Builder(this)
+        ownerConsoleGateDialog = new AlertDialog.Builder(this)
             .setTitle(savedHash.isEmpty() ? "Sahip PIN'i oluştur" : "Developer Console")
             .setMessage(savedHash.isEmpty()
                 ? "İlk kullanımda bu saate özel bir PIN oluştur. Telefonla aynı PIN'i kullanabilirsin; PIN cihazlar arasında gönderilmez."
@@ -352,7 +353,7 @@ public class WearMainActivity extends Activity implements DataClient.OnDataChang
                     Toast.makeText(this, "PIN doğrulanamadı", Toast.LENGTH_SHORT).show();
                 }
             }).create();
-        gate.show();
+        ownerConsoleGateDialog.show();
         if (!savedHash.isEmpty() && ownerConsoleBiometricAvailable()
                 && ownerConsolePrefs().getBoolean("biometric_enabled", false)) {
             mainHandler.postDelayed(() -> showOwnerConsoleBiometricPrompt(false), 250L);
@@ -381,6 +382,8 @@ public class WearMainActivity extends Activity implements DataClient.OnDataChang
                     super.onAuthenticationSucceeded(result);
                     if (enableOnSuccess) ownerConsolePrefs().edit().putBoolean("biometric_enabled", true).apply();
                     runOnUiThread(() -> {
+                        if (ownerConsoleGateDialog != null && ownerConsoleGateDialog.isShowing()) ownerConsoleGateDialog.dismiss();
+                        ownerConsoleGateDialog = null;
                         Toast.makeText(WearMainActivity.this, enableOnSuccess ? "Parmak iziyle giriş etkinleştirildi" : "Parmak izi doğrulandı", Toast.LENGTH_SHORT).show();
                         showOwnerConsolePanel();
                     });
