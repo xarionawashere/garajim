@@ -200,6 +200,8 @@ public class MainActivity extends BridgeActivity {
         attachNativeBridge();
         notifyJs();
         GarajimRideService.armIfPermitted(this);
+        GarajimUpdateManager.resumePendingInstall(this);
+        GarajimUpdateManager.checkIfNeeded(this);
     }
 
     @Override
