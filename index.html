@@ -746,7 +746,7 @@ html.light .ach-shell{background:#f4f6fa;color:#152033;border-color:rgba(15,23,4
 <!-- Garajım Rozet Koleksiyonu -->
 <div id="achievementModal" class="fixed inset-0 z-[100] hidden modal-bg flex items-center justify-center">
  <div class="ach-shell">
-  <div class="ach-topbar px-4 py-3 flex items-center justify-between gap-3"><div class="flex items-center gap-3 min-w-0"><div class="w-10 h-10 rounded-2xl flex items-center justify-center text-amber-300 border border-amber-200/15" style="background:linear-gradient(145deg,rgba(229,184,96,.18),rgba(255,255,255,.025))"><i class="fa-solid fa-medal text-lg"></i></div><div class="min-w-0"><div class="ach-eyebrow">Garajım · başarı arşivi</div><h3 class="text-base font-extrabold truncate select-none" style="color:inherit" onclick="achievementHiddenTestTap(event)" aria-label="Rozetlerim">Rozetlerim</h3></div></div><button onclick="achievementClose()" aria-label="Kapat" class="w-10 h-10 shrink-0 rounded-xl border border-white/10 flex items-center justify-center text-slate-400" style="background:rgba(255,255,255,.035)"><i class="fa-solid fa-xmark"></i></button></div>
+  <div class="ach-topbar px-4 py-3 flex items-center justify-between gap-3"><div class="flex items-center gap-3 min-w-0"><div class="w-10 h-10 rounded-2xl flex items-center justify-center text-amber-300 border border-amber-200/15" style="background:linear-gradient(145deg,rgba(229,184,96,.18),rgba(255,255,255,.025))"><i class="fa-solid fa-medal text-lg"></i></div><div class="min-w-0"><div class="ach-eyebrow">Garajım · başarı arşivi</div><h3 class="text-base font-extrabold truncate select-none" style="color:inherit"  aria-label="Rozetlerim">Rozetlerim</h3></div></div><button onclick="achievementClose()" aria-label="Kapat" class="w-10 h-10 shrink-0 rounded-xl border border-white/10 flex items-center justify-center text-slate-400" style="background:rgba(255,255,255,.035)"><i class="fa-solid fa-xmark"></i></button></div>
   <div id="achievementBody" class="ach-scroll"></div>
  </div>
 </div>
@@ -754,7 +754,7 @@ html.light .ach-shell{background:#f4f6fa;color:#152033;border-color:rgba(15,23,4
 <div id="achievementTestModal" class="fixed inset-0 z-[145] hidden modal-bg flex items-center justify-center p-4" onclick="if(event.target===this)achievementCloseTestMenu()" aria-hidden="true">
  <div class="w-full max-w-sm max-h-[88vh] overflow-y-auto rounded-3xl border border-amber-200/20 bg-[#0d111b] p-5 shadow-2xl" onclick="event.stopPropagation()">
   <div class="flex items-start justify-between gap-3 mb-4">
-   <div><div class="ach-eyebrow"><i class="fa-solid fa-flask mr-1.5"></i>Geliştirici aracı</div><h3 class="text-lg font-extrabold mt-1">Gizli kutlama testi</h3></div>
+   <div><div class="ach-eyebrow"><i class="fa-solid fa-flask mr-1.5"></i>DEVELOPER CONSOLE · SAHİP ERİŞİMİ</div><h3 class="text-lg font-extrabold mt-1">Rozet &amp; DNA test laboratuvarı</h3></div>
    <button type="button" onclick="achievementCloseTestMenu()" class="w-9 h-9 rounded-xl border border-white/10 text-slate-400" aria-label="Test menüsünü kapat"><i class="fa-solid fa-xmark"></i></button>
   </div>
   <label for="achievementTestRarity" class="block text-xs font-bold text-slate-300 mb-2">Test edilecek rozet nadirliği</label>
@@ -776,7 +776,7 @@ html.light .ach-shell{background:#f4f6fa;color:#152033;border-color:rgba(15,23,4
    <button type="button" onclick="rideDnaTestPreview()" class="w-full rounded-xl border border-blue-300/20 bg-blue-400/10 px-4 py-3 text-sm font-bold text-blue-100"><i class="fa-solid fa-flask mr-2"></i>DNA profilini önizle</button>
    <div id="rideDnaTestPreviewResult" class="mt-2 rounded-xl border border-white/10 bg-white/5 p-3 text-xs leading-relaxed text-slate-300" role="status" aria-live="polite">Simülasyon hiçbir sürüş veya DNA kaydı oluşturmaz.</div>
   </div>
-  <p id="achievementTestStatus" class="mt-3 min-h-8 rounded-xl border border-white/10 bg-white/5 p-3 text-xs leading-relaxed text-slate-300" role="status" aria-live="polite">Test için bir seçenek seç.</p>
+  <p id="achievementTestStatus" class="mt-3 min-h-8 rounded-xl border border-white/10 bg-white/5 p-3 text-xs leading-relaxed text-slate-300" role="status" aria-live="polite">Developer Console üzerinden açıldı. Gerçek rozet kaydı oluşturulmaz.</p>
  </div>
 </div>
 

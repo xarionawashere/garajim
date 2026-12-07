@@ -43,8 +43,9 @@ function rideDnaCreatePreviewScenario(profileKey) {
     return { profile:key, score, confidence:analysis.confidence[key] || 0, qualified:eligible, persistentWrite:false, analysis };
   }
   window.garajimTestRideDnaProfile = rideDnaTestPreview;
-  // İsteğe bağlı gizli komut: garajimTestAchievementCelebration('legendary') veya ('rare','watch').
+  // Rozet test araçları Developer Console oturumu üzerinden açılır.
   window.garajimOpenAchievementTestMenu=achievementOpenTestMenu;
+  window.garajimCloseAchievementTestMenu=achievementCloseTestMenu;
   window.garajimTestAchievementCelebration=function(rarity,target){const select=document.getElementById('achievementTestRarity');if(select&&['common','uncommon','rare','epic','legendary'].includes(String(rarity||'').toLowerCase()))select.value=String(rarity).toLowerCase();return achievementRunCelebrationTest(target||'both');};
   function achievementMergeBackup(extras){if(!extras||typeof extras!=='object')return;const local=achievementStateGet(),incoming=extras.achievements;if(incoming&&typeof incoming==='object'){if(incoming.earned&&typeof incoming.earned==='object')Object.keys(incoming.earned).forEach(id=>{if(!local.earned[id])local.earned[id]=incoming.earned[id];else{const a=local.earned[id],b=incoming.earned[id];if(a&&b&&a.earnedAt&&b.earnedAt&&new Date(b.earnedAt)<new Date(a.earnedAt))local.earned[id]=b;}});local.initialized=!!(local.initialized||incoming.initialized);if(!local.initializedAt&&incoming.initializedAt)local.initializedAt=incoming.initializedAt;achievementStateSave(local);}const mergeRows=(key,rows,cap)=>{if(!Array.isArray(rows))return;const cur=key===ACHIEVEMENT_ACTIVITY_KEY?achievementActivityGet():achievementOdoGet(),have=new Set(cur.map(x=>x.id));rows.filter(x=>x&&x.id&&!have.has(x.id)).forEach(x=>{cur.push(x);have.add(x.id);});cur.sort((a,b)=>String(a.at||a.date||'').localeCompare(String(b.at||b.date||'')));try{localStorage.setItem(key,JSON.stringify(cur.slice(-cap)));}catch(e){}};mergeRows(ACHIEVEMENT_ACTIVITY_KEY,extras.activity,1200);mergeRows(ACHIEVEMENT_ODO_KEY,extras.odoHistory,1000);}
 
