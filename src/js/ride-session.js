@@ -267,7 +267,7 @@ function computeTCO(v) {
     rideWeatherStartLoop();
   }
   function rideWeatherFetch(lat, lng, force) {
-    if (!ride.weather.enabled) return;
+    if (!ride.weather.enabled || ride.weather.fetching) return;
     if (lat == null || lng == null || !isFinite(lat) || !isFinite(lng)) return;
     const now = Date.now();
     if (!force && ride.weather.lastFetch && now - ride.weather.lastFetch < 12 * 60 * 1000) {
@@ -275,20 +275,27 @@ function computeTCO(v) {
       const dlng = Math.abs((ride.weather.lastLng || 0) - lng);
       if (dlat < 0.08 && dlng < 0.08) return; // ~8–10 km
     }
-    ride.weather.lastFetch = now;
-    ride.weather.lastLat = lat;
-    ride.weather.lastLng = lng;
     const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + encodeURIComponent(lat) +
       '&longitude=' + encodeURIComponent(lng) +
       '&current=weather_code,temperature_2m,precipitation&timezone=auto';
-    fetch(url).then(r => r.json()).then(data => {
+    ride.weather.fetching = true;
+    fetch(url).then(r => {
+      if (!r.ok) throw new Error('Weather request failed: ' + r.status);
+      return r.json();
+    }).then(data => {
       const cur = data && data.current;
-      if (!cur) return;
+      if (!cur || cur.weather_code == null) throw new Error('Weather response has no current conditions');
+      ride.weather.lastFetch = Date.now();
+      ride.weather.lastLat = lat;
+      ride.weather.lastLng = lng;
       const code = cur.weather_code;
       const mode = rideWeatherModeFromCode(code);
       rideWeatherApply(mode, cur.temperature_2m, code);
     }).catch(() => {
-      // sessiz: çevrimdışı / ağ yok
+      // Sessiz hata: çevrimdışı / ağ yok. Başarısız istek önbelleğe alınmaz,
+      // böylece sonraki GPS güncellemesi yeniden deneme yapabilir.
+    }).finally(() => {
+      ride.weather.fetching = false;
     });
   }
 
