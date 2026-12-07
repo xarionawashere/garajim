@@ -14,6 +14,10 @@ import android.media.AudioAttributes;
 import android.webkit.JavascriptInterface;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import androidx.biometric.BiometricManager;
+import androidx.biometric.BiometricPrompt;
+import androidx.core.content.ContextCompat;
+import androidx.fragment.app.FragmentActivity;
 
 public class GarajimNativeBridge {
     private final Context context;
@@ -22,6 +26,90 @@ public class GarajimNativeBridge {
     private boolean navigationTtsReady;
     private String pendingNavigationSpeech = "";
     public GarajimNativeBridge(Activity activity) { this.activity = activity; this.context = activity.getApplicationContext(); }
+
+    private boolean isValidBiometricPurpose(String purpose) {
+        return "app-lock".equals(purpose) || "developer-console".equals(purpose);
+    }
+
+    private android.content.SharedPreferences biometricPrefs() {
+        return context.getSharedPreferences("garajim_biometric_preferences", Context.MODE_PRIVATE);
+    }
+
+    @JavascriptInterface
+    public boolean isBiometricAvailable() {
+        if (!(activity instanceof FragmentActivity)) return false;
+        try {
+            return BiometricManager.from(context).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                    == BiometricManager.BIOMETRIC_SUCCESS;
+        } catch (Exception ignored) { return false; }
+    }
+
+    @JavascriptInterface
+    public boolean isBiometricEnabled(String purpose) {
+        if (!isValidBiometricPurpose(purpose)) return false;
+        return biometricPrefs().getBoolean("enabled_" + purpose, false);
+    }
+
+    @JavascriptInterface
+    public void disableBiometric(String purpose) {
+        if (!isValidBiometricPurpose(purpose)) return;
+        biometricPrefs().edit().putBoolean("enabled_" + purpose, false).apply();
+    }
+
+    /** The platform biometric prompt is the authority; JS only receives a result, never biometric data. */
+    @JavascriptInterface
+    public void authenticateBiometric(String purpose, boolean enableOnSuccess) {
+        if (!isValidBiometricPurpose(purpose)) return;
+        activity.runOnUiThread(() -> {
+            if (!(activity instanceof FragmentActivity) || !isBiometricAvailable()) {
+                publishBiometricResult(purpose, false, "Bu cihazda kullanılabilir güçlü biyometri bulunamadı.");
+                return;
+            }
+            try {
+                FragmentActivity fragmentActivity = (FragmentActivity) activity;
+                BiometricPrompt prompt = new BiometricPrompt(fragmentActivity, ContextCompat.getMainExecutor(activity),
+                    new BiometricPrompt.AuthenticationCallback() {
+                        @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                            super.onAuthenticationSucceeded(result);
+                            if (enableOnSuccess) biometricPrefs().edit().putBoolean("enabled_" + purpose, true).apply();
+                            publishBiometricResult(purpose, true, enableOnSuccess ? "Biyometrik erişim etkinleştirildi." : "Kimlik doğrulandı.");
+                        }
+                        @Override public void onAuthenticationFailed() {
+                            super.onAuthenticationFailed();
+                            // Android keeps the prompt open so the user can try again or choose PIN.
+                        }
+                        @Override public void onAuthenticationError(int errorCode, CharSequence errString) {
+                            super.onAuthenticationError(errorCode, errString);
+                            publishBiometricResult(purpose, false, errString == null ? "Biyometrik doğrulama tamamlanmadı." : errString.toString());
+                        }
+                    });
+                BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
+                    .setTitle("Garajım güvenlik doğrulaması")
+                    .setSubtitle("Parmak izini veya desteklenen güçlü biyometriyi doğrula")
+                    .setDescription("İşlem yalnızca bu cihazda doğrulanır.")
+                    .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                    .setNegativeButtonText("PIN kullan")
+                    .build();
+                prompt.authenticate(info);
+            } catch (Exception error) {
+                publishBiometricResult(purpose, false, "Biyometrik doğrulama başlatılamadı.");
+            }
+        });
+    }
+
+    private void publishBiometricResult(String purpose, boolean success, String message) {
+        if (!isValidBiometricPurpose(purpose)) return;
+        String script = "window.garajimBiometricResult && window.garajimBiometricResult("
+            + JSONObject.quote(purpose) + "," + success + "," + JSONObject.quote(message == null ? "" : message) + ");";
+        activity.runOnUiThread(() -> {
+            try {
+                if (activity instanceof MainActivity && ((MainActivity) activity).getBridge() != null
+                        && ((MainActivity) activity).getBridge().getWebView() != null) {
+                    ((MainActivity) activity).getBridge().getWebView().evaluateJavascript(script, null);
+                }
+            } catch (Exception ignored) { }
+        });
+    }
 
     @JavascriptInterface
     public void speakNavigation(String text) {
