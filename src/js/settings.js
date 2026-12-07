@@ -472,7 +472,22 @@ function themePref() { return localStorage.getItem('garaj_theme') || 'dark'; }
     if (biometricButton) biometricButton.classList.toggle('hidden', !(hasPin() && appBiometricEnabled() && appBiometricAvailable() && ['unlock', 'verifyChange', 'verifyRemove'].includes(pinMode)));
   }
 
-  function showLock(mode) { pinMode = mode; pinBuf = ''; pinTmp = ''; pinErr = ''; updateLockUI(); document.getElementById('lockScreen').classList.remove('hidden'); }
+  function showLock(mode) {
+    pinMode = mode;
+    pinBuf = '';
+    pinTmp = '';
+    pinErr = '';
+    updateLockUI();
+    document.getElementById('lockScreen').classList.remove('hidden');
+    const biometricModes = ['unlock', 'verifyChange', 'verifyRemove'];
+    if (hasPin() && appBiometricEnabled() && appBiometricAvailable() && biometricModes.includes(mode)) {
+      setTimeout(() => {
+        if (lockVisible() && pinMode === mode && pinBuf.length === 0 && appBiometricEnabled() && appBiometricAvailable()) {
+          startPinBiometric();
+        }
+      }, 180);
+    }
+  }
   function hideLock() { document.getElementById('lockScreen').classList.add('hidden'); pinBuf = ''; setTimeout(discoveryMaybeBoot, 350); }
   const lockVisible = () => !document.getElementById('lockScreen').classList.contains('hidden');
 
