@@ -532,7 +532,7 @@ function themePref() { return localStorage.getItem('garaj_theme') || 'dark'; }
     pinFails = 0;
     if (pinMode === 'unlock') hideLock();
     else if (pinMode === 'verifyChange') { pinMode = 'new'; updateLockUI(); }
-    else if (pinMode === 'verifyRemove') { localStorage.removeItem(PIN_KEY); hideLock(); updatePinUI(); toast('PIN kaldırıldı'); }
+    else if (pinMode === 'verifyRemove') { localStorage.removeItem(PIN_KEY); const N = appNativeBridge(); try { if (N && typeof N.disableBiometric === 'function') N.disableBiometric('app-lock'); } catch (e) {} hideLock(); updatePinUI(); toast('PIN kaldırıldı'); }
   }
 
   function updatePinUI() {
@@ -561,14 +561,19 @@ function themePref() { return localStorage.getItem('garaj_theme') || 'dark'; }
       return;
     }
     appPinBiometricEnablePending = true;
-    N.authenticateBiometric('app-lock', true);
+    const request = window.garajimRequestBiometric;
+    if (typeof request !== 'function' || !request('app-lock', true)) {
+      appPinBiometricEnablePending = false;
+      toast('Biyometrik doğrulama başlatılamadı; uygulama PIN’iyle devam et');
+    }
   }
   function startPinBiometric() {
     const N = appNativeBridge();
     if (!hasPin() || !appBiometricEnabled() || !N || typeof N.authenticateBiometric !== 'function') {
       lockError('Biyometri kullanılamıyor, PIN ile devam et'); return;
     }
-    N.authenticateBiometric('app-lock', false);
+    const request = window.garajimRequestBiometric;
+    if (typeof request !== 'function' || !request('app-lock', false)) lockError('Biyometri başlatılamadı, PIN ile devam et');
   }
   function handleAppBiometricResult(success, message) {
     if (appPinBiometricEnablePending) {
