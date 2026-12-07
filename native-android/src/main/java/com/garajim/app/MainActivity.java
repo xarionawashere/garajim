@@ -201,7 +201,7 @@ public class MainActivity extends BridgeActivity {
         notifyJs();
         GarajimRideService.armIfPermitted(this);
         GarajimUpdateManager.resumePendingInstall(this);
-        if (BuildConfig.DEBUG) {
+        if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
             GarajimUpdateManager.showTestMenu(this);
         } else {
             GarajimUpdateManager.checkIfNeeded(this);
