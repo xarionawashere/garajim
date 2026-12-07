@@ -146,6 +146,24 @@
     const output = document.getElementById('garajimDevOutput');
     if (output) { output.classList.add('hidden'); output.textContent = ''; }
   }
+  const pendingBiometricTokens = Object.create(null);
+  function requestNativeBiometric(purpose, enableOnSuccess) {
+    if (!['app-lock', 'developer-console'].includes(purpose)) return false;
+    const native = window.GarajimNative;
+    if (!native || typeof native.authenticateBiometric !== 'function' || !window.crypto || typeof window.crypto.getRandomValues !== 'function') return false;
+    try {
+      const bytes = new Uint8Array(16);
+      window.crypto.getRandomValues(bytes);
+      const token = Array.from(bytes).map(value => value.toString(16).padStart(2, '0')).join('');
+      pendingBiometricTokens[purpose] = token;
+      native.authenticateBiometric(purpose, !!enableOnSuccess, token);
+      return true;
+    } catch (error) {
+      delete pendingBiometricTokens[purpose];
+      return false;
+    }
+  }
+  window.garajimRequestBiometric = requestNativeBiometric;
   let devBiometricEnablePending = false;
   function devBiometricAvailable() {
     const native = window.GarajimNative;
@@ -170,7 +188,7 @@
     const native = window.GarajimNative;
     if (!getPinRecord().hash) { setMessage('Önce geliştirici PIN’ini oluştur.', true); return; }
     if (!devBiometricAvailable() || !native || typeof native.authenticateBiometric !== 'function') { setMessage('Bu cihazda kullanılabilir güçlü biyometri bulunamadı; PIN ile devam et.', true); return; }
-    native.authenticateBiometric('developer-console', false);
+    if (!requestNativeBiometric('developer-console', false)) { setMessage('Biyometrik doğrulama başlatılamadı; PIN ile devam et.', true); return; }
     setMessage('Android sistem biyometrisi bekleniyor. İptal edersen PIN ile devam edebilirsin.', false);
   }
   function unlockConsoleWithBiometric() {
@@ -185,7 +203,10 @@
     lockTimer = setTimeout(lockConsole, 5 * 60 * 1000);
     syncBiometricActions();
   }
-  window.garajimBiometricResult = function (purpose, success, message) {
+  window.garajimBiometricResult = function (purpose, success, message, requestToken) {
+    const expectedToken = pendingBiometricTokens[purpose];
+    if (!expectedToken || expectedToken !== requestToken) return;
+    delete pendingBiometricTokens[purpose];
     if (purpose === 'app-lock') {
       if (typeof window.garajimHandleAppBiometricResult === 'function') window.garajimHandleAppBiometricResult(!!success, message || '');
       return;
@@ -399,7 +420,10 @@
       } else {
         devBiometricEnablePending = true;
         setMessage('Biyometrik erişimi açmak için Android sistem doğrulamasını tamamla.', false);
-        native.authenticateBiometric('developer-console', true);
+        if (!requestNativeBiometric('developer-console', true)) {
+          devBiometricEnablePending = false;
+          setMessage('Biyometrik doğrulama başlatılamadı; PIN ile devam edebilirsin.', true);
+        }
       }
     } else if (action === 'export') {
       collectDiagnostics().then(info => {
