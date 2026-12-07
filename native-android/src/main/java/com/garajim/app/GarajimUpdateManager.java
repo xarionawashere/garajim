@@ -9,12 +9,6 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
 import android.provider.Settings;
-import android.widget.ProgressBar;
-import android.widget.LinearLayout;
-import android.widget.TextView;
-import android.view.Gravity;
-import android.view.View;
-import android.view.ViewGroup;
 import android.content.Context;
 import androidx.core.content.FileProvider;
 import org.json.JSONArray;
@@ -42,11 +36,15 @@ public final class GarajimUpdateManager {
     public static void checkIfNeeded(Activity activity) {
         if (activity == null || activity.isFinishing() || checking) return;
         SharedPreferences prefs = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        long last = prefs.getLong("last_check_ms", 0L);
-        if (System.currentTimeMillis() - last < 12L * 60L * 60L * 1000L) return;
+        long now = System.currentTimeMillis();
+        long lastSuccess = prefs.getLong("last_check_ms", 0L);
+        long lastAttempt = prefs.getLong("last_attempt_ms", 0L);
+        if (now - lastSuccess < 12L * 60L * 60L * 1000L) return;
+        if (now - lastAttempt < 10L * 60L * 1000L) return;
         synchronized (GarajimUpdateManager.class) {
             if (checking) return;
             checking = true;
+            prefs.edit().putLong("last_attempt_ms", now).apply();
         }
         new Thread(() -> {
             JSONObject release = null;
@@ -57,8 +55,9 @@ public final class GarajimUpdateManager {
             activity.runOnUiThread(() -> {
                 checking = false;
                 if (activity.isFinishing() || activity.isDestroyed()) return;
+                if (result == null) return;
                 prefs.edit().putLong("last_check_ms", System.currentTimeMillis()).apply();
-                if (result == null || result.optBoolean("draft", true) || result.optBoolean("prerelease", true)) return;
+                if (result.optBoolean("draft", true) || result.optBoolean("prerelease", true)) return;
                 String tag = result.optString("tag_name", "");
                 String current = installedVersion(activity);
                 if (tag.isEmpty() || compareVersions(tag, current) <= 0) return;
