@@ -60,11 +60,26 @@ jobs:
           tree = ET.parse(p); root = tree.getroot()
           A = '{http://schemas.android.com/apk/res/android}'
           app = root.find('application')
+          # Secure, app-private APK update files served to Android's package installer.
+          provider_name = 'androidx.core.content.FileProvider'
+          providers = [p for p in app.findall('provider') if p.get(A+'name') == provider_name]
+          if not providers:
+            provider = ET.SubElement(app, 'provider', {
+              A+'name': provider_name,
+              A+'authorities': '${applicationId}.fileprovider',
+              A+'exported': 'false',
+              A+'grantUriPermissions': 'true'
+            })
+            ET.SubElement(provider, 'meta-data', {
+              A+'name': 'android.support.FILE_PROVIDER_PATHS',
+              A+'resource': '@xml/garajim_file_paths'
+            })
           perms = [
             'android.permission.CAMERA', 'android.permission.ACCESS_FINE_LOCATION',
             'android.permission.ACCESS_COARSE_LOCATION', 'android.permission.POST_NOTIFICATIONS',
             'android.permission.RECEIVE_BOOT_COMPLETED', 'android.permission.ACCESS_BACKGROUND_LOCATION',
-            'android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGROUND_SERVICE_LOCATION'
+            'android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGROUND_SERVICE_LOCATION',
+            'android.permission.REQUEST_INSTALL_PACKAGES'
           ]
           existing = {x.get(A+'name') for x in root.findall('uses-permission')}
           for perm in perms:
