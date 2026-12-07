@@ -65,6 +65,7 @@
             <button data-dev-action="diagnostics" style="padding:12px;border-radius:12px;background:#222832;color:#e2e8f0">Sistem durumu</button>
             <button data-dev-action="theme" style="padding:12px;border-radius:12px;background:#222832;color:#e2e8f0">Tema değiştir</button>
             <button data-dev-action="achievement" style="padding:12px;border-radius:12px;background:#222832;color:#e2e8f0">Rozet animasyonu</button>
+            <button data-dev-action="achievement-lab" style="grid-column:1 / -1;padding:12px;border-radius:12px;background:#302819;color:#fde68a;border:1px solid rgba(251,191,36,.22)">Rozet &amp; DNA test laboratuvarı</button>
             <button data-dev-action="export" style="padding:12px;border-radius:12px;background:#222832;color:#e2e8f0">Tanılama çıktısı</button>
           </div>
           <p style="font-size:11px;color:#64748b;line-height:1.5;margin-top:14px">Deneysel işlemler yerel cihazda çalışır. Bu konsol gerçek sürüş kayıtlarını otomatik değiştirmez.</p>
@@ -102,6 +103,7 @@
   }
   function lockConsole() {
     unlocked = false;
+    if (typeof window.garajimCloseAchievementTestMenu === "function") window.garajimCloseAchievementTestMenu();
     if (lockTimer) clearTimeout(lockTimer);
     lockTimer = null;
     const panel = document.getElementById('garajimDevPanel');
@@ -167,6 +169,10 @@
         window.garajimTestAchievementCelebration('rare', 'both');
         setMessage('Deneme rozet kutlaması tetiklendi; kalıcı başarı kaydı oluşturulmamalı.', false);
       } else setMessage('Rozet test komutu bu sürümde bulunamadı.', true);
+    } else if (action === 'achievement-lab') {
+      const openLab = window.garajimOpenAchievementTestMenu;
+      const opened = typeof openLab === 'function' && openLab() === true;
+      setMessage(opened ? 'Rozet ve DNA test laboratuvarı açıldı.' : 'Laboratuvar açılamadı. Developer Console PIN oturumunu doğrula.', !opened);
     } else if (action === 'export') {
       const info = { timestamp: new Date().toISOString(), userAgent: navigator.userAgent, online: navigator.onLine, localStorageKeys: Object.keys(localStorage).filter(k => !/key|token|secret|password/i.test(k)) };
       const blob = new Blob([JSON.stringify(info, null, 2)], { type: 'application/json' });
@@ -190,4 +196,5 @@
   document.addEventListener('DOMContentLoaded', attachHiddenGesture);
   window.garajimOpenDeveloperConsole = openConsole;
   window.garajimLockDeveloperConsole = lockConsole;
+  window.garajimDeveloperConsoleIsUnlocked = () => unlocked;
 })();
