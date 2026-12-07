@@ -1,0 +1,26 @@
+const fs = require('fs');
+const path = require('path');
+const root = path.dirname(process.argv[2] || path.join(__dirname, '..', 'index.html'));
+const { readIndexWithAppSource } = require('./helpers/read-app-source');
+const html = readIndexWithAppSource(root);
+const read = p => fs.existsSync(path.join(root, p)) ? fs.readFileSync(path.join(root, p), 'utf8') : '';
+const settings = read('src/js/settings.js');
+const dev = read('src/js/developer-console.js');
+const bridge = read('native-android/src/main/java/com/garajim/app/GarajimNativeBridge.java');
+const wear = read('native-wear/src/main/java/com/garajim/wear/WearMainActivity.java');
+const manifest = read('native-wear/src/main/AndroidManifest.xml');
+const workflow = read('.github/workflows/build-apk.yml');
+const ok = (condition, message) => { console.log((condition ? 'PASS ' : 'FAIL ') + message); if (!condition) process.exitCode = 1; };
+
+ok(/id="lockBiometric"/.test(html) && /id="pinBiometricNote"/.test(html), 'uygulama PIN kilidi ve güvenlik ayarlarında biyometri arayüzü var');
+ok(/function togglePinBiometric\(\)/.test(settings) && /function startPinBiometric\(\)/.test(settings), 'uygulama PIN kilidinden biyometri başlatılabiliyor ve ayarlardan açılıp kapatılabiliyor');
+ok(/window\.garajimHandleAppBiometricResult/.test(settings) && /pinMode === 'verifyChange'/.test(settings) && /pinMode === 'verifyRemove'/.test(settings), 'biyometri uygulama kilidi, PIN değişikliği ve PIN kaldırma modlarını yönetiyor');
+ok(/androidx\.biometric\.BiometricPrompt/.test(bridge) && /BiometricManager\.Authenticators\.BIOMETRIC_STRONG/.test(bridge), 'Android tarafı sistemin güçlü biyometrik doğrulamasını kullanıyor');
+ok(/isValidBiometricPurpose/.test(bridge) && /"app-lock"\.equals\(purpose\)/.test(bridge) && /"developer-console"\.equals\(purpose\)/.test(bridge), 'native biyometri yalnızca iki tanımlı kullanım amacı için açılıyor');
+ok(/publishBiometricResult/.test(bridge) && /window\.garajimBiometricResult/.test(bridge), 'native biyometri sonucu JavaScript tarafına yalnızca başarı/hata iletiliyor');
+ok(/id="garajimDevBiometricBtn"/.test(dev) && /data-dev-action="biometric"/.test(dev), 'Developer Console hem biyometrik açma hem de erişimi etkinleştirme seçeneği içeriyor');
+ok(/window\.garajimBiometricResult = function/.test(dev) && /unlockConsoleWithBiometric/.test(dev) && /setTimeout\(lockConsole, 5 \* 60 \* 1000\)/.test(dev), 'Developer Console biyometrik sonucu yönetiyor ve 5 dakikalık otomatik kilidi koruyor');
+ok(/ownerConsoleBiometricAvailable/.test(wear) && /android\.hardware\.biometrics\.BiometricPrompt/.test(wear), 'Wear OS sensör destekliyorsa yerel sistem biyometri penceresi sunuyor');
+ok(/android\.hardware\.fingerprint/.test(wear) && /"PIN ile aç"/.test(wear) && /"pin_hash"/.test(wear), 'Wear OS cihazda parmak izi sensörü yoksa PIN yedek giriş olarak kalıyor');
+ok(/android\.permission\.USE_BIOMETRIC/.test(manifest) && /android\.hardware\.fingerprint" android:required="false"/.test(manifest), 'Wear manifest biyometri iznini ve opsiyonel sensör özelliğini bildiriyor');
+ok(/androidx\.biometric:biometric:1\.1\.0/.test(workflow), 'CI derlemesi telefon için AndroidX Biometric bağımlılığını ekliyor');
