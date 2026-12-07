@@ -31,6 +31,10 @@ public class GarajimNativeBridge {
         return "app-lock".equals(purpose) || "developer-console".equals(purpose);
     }
 
+    private boolean isValidBiometricRequestToken(String token) {
+        return token != null && token.matches("[a-f0-9]{32}");
+    }
+
     private android.content.SharedPreferences biometricPrefs() {
         return context.getSharedPreferences("garajim_biometric_preferences", Context.MODE_PRIVATE);
     }
@@ -58,11 +62,11 @@ public class GarajimNativeBridge {
 
     /** The platform biometric prompt is the authority; JS only receives a result, never biometric data. */
     @JavascriptInterface
-    public void authenticateBiometric(String purpose, boolean enableOnSuccess) {
-        if (!isValidBiometricPurpose(purpose)) return;
+    public void authenticateBiometric(String purpose, boolean enableOnSuccess, String requestToken) {
+        if (!isValidBiometricPurpose(purpose) || !isValidBiometricRequestToken(requestToken)) return;
         activity.runOnUiThread(() -> {
             if (!(activity instanceof FragmentActivity) || !isBiometricAvailable()) {
-                publishBiometricResult(purpose, false, "Bu cihazda kullanılabilir güçlü biyometri bulunamadı.");
+                publishBiometricResult(purpose, requestToken, false, "Bu cihazda kullanılabilir güçlü biyometri bulunamadı.");
                 return;
             }
             try {
@@ -72,7 +76,7 @@ public class GarajimNativeBridge {
                         @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
                             super.onAuthenticationSucceeded(result);
                             if (enableOnSuccess) biometricPrefs().edit().putBoolean("enabled_" + purpose, true).apply();
-                            publishBiometricResult(purpose, true, enableOnSuccess ? "Biyometrik erişim etkinleştirildi." : "Kimlik doğrulandı.");
+                            publishBiometricResult(purpose, requestToken, true, enableOnSuccess ? "Biyometrik erişim etkinleştirildi." : "Kimlik doğrulandı.");
                         }
                         @Override public void onAuthenticationFailed() {
                             super.onAuthenticationFailed();
@@ -80,7 +84,7 @@ public class GarajimNativeBridge {
                         }
                         @Override public void onAuthenticationError(int errorCode, CharSequence errString) {
                             super.onAuthenticationError(errorCode, errString);
-                            publishBiometricResult(purpose, false, errString == null ? "Biyometrik doğrulama tamamlanmadı." : errString.toString());
+                            publishBiometricResult(purpose, requestToken, false, errString == null ? "Biyometrik doğrulama tamamlanmadı." : errString.toString());
                         }
                     });
                 BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
@@ -92,15 +96,16 @@ public class GarajimNativeBridge {
                     .build();
                 prompt.authenticate(info);
             } catch (Exception error) {
-                publishBiometricResult(purpose, false, "Biyometrik doğrulama başlatılamadı.");
+                publishBiometricResult(purpose, requestToken, false, "Biyometrik doğrulama başlatılamadı.");
             }
         });
     }
 
-    private void publishBiometricResult(String purpose, boolean success, String message) {
-        if (!isValidBiometricPurpose(purpose)) return;
+    private void publishBiometricResult(String purpose, String requestToken, boolean success, String message) {
+        if (!isValidBiometricPurpose(purpose) || !isValidBiometricRequestToken(requestToken)) return;
         String script = "window.garajimBiometricResult && window.garajimBiometricResult("
-            + JSONObject.quote(purpose) + "," + success + "," + JSONObject.quote(message == null ? "" : message) + ");";
+            + JSONObject.quote(purpose) + "," + success + "," + JSONObject.quote(message == null ? "" : message)
+            + "," + JSONObject.quote(requestToken) + ");";
         activity.runOnUiThread(() -> {
             try {
                 if (activity instanceof MainActivity && ((MainActivity) activity).getBridge() != null
