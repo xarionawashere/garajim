@@ -32,6 +32,34 @@ public final class GarajimUpdateManager {
     private static final String PENDING_APK = "pending_apk";
     private static volatile boolean checking = false;
     private GarajimUpdateManager() {}
+    private static volatile boolean testMenuShown = false;
+
+    /** Debug APK'larında güncelleme arayüzünü Release yayımlamadan sınamak için. */
+    public static void showTestMenu(Activity activity) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed() || testMenuShown) return;
+        testMenuShown = true;
+        new AlertDialog.Builder(activity)
+                .setTitle("Garajım · Güncelleme test aracı")
+                .setMessage("Bu menü yalnızca test derlemesinde görünür. Bildirim örneği gerçek APK indirmez ve kurulum başlatmaz.")
+                .setCancelable(true)
+                .setNegativeButton("Kapat", (d, w) -> {})
+                .setNeutralButton("Gerçek kontrol", (d, w) -> checkIfNeeded(activity))
+                .setPositiveButton("Bildirim örneğini göster", (d, w) -> showTestUpdateDialog(activity))
+                .show();
+    }
+
+    private static void showTestUpdateDialog(Activity activity) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        new AlertDialog.Builder(activity)
+                .setTitle("Garajım için güncelleme hazır · TEST")
+                .setMessage("Bu bir arayüz denemesidir.\n\nYüklü sürüm: " + installedVersion(activity)
+                        + "\nÖrnek yeni sürüm: v99.0.0\n\nGerçek APK indirilmez; Android kurulum ekranı açılmaz.")
+                .setCancelable(true)
+                .setNegativeButton("Daha sonra", (d, w) -> {})
+                .setPositiveButton("Kapat", (d, w) -> {})
+                .show();
+    }
+
 
     public static void checkIfNeeded(Activity activity) {
         if (activity == null || activity.isFinishing() || checking) return;
