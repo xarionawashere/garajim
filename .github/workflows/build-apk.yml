@@ -206,6 +206,10 @@ jobs:
                     }
                 }
                 buildTypes {
+                    // Debug/test behavior with the registered signing certificate.
+                    debug {
+                        signingConfig signingConfigs.release
+                    }
                     release {
                         signingConfig signingConfigs.release
                         minifyEnabled false
@@ -255,6 +259,10 @@ jobs:
                   }
               }
               buildTypes {
+                  // Debug/test behavior with the registered signing certificate.
+                  debug {
+                      signingConfig signingConfigs.release
+                  }
                   release {
                       signingConfig signingConfigs.release
                       minifyEnabled false
