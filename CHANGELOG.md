@@ -1,3 +1,9 @@
+## 1.4.8 — Güvenli otomatik APK güncellemesi
+- GitHub Releases üzerinden en son kararlı telefon sürümü uygulama açılışında kontrollü aralıklarla denetlenir.
+- Telefon APK'sı indirilmeden önce sürüm, indirme adresi ve SHA-256 özeti doğrulanır; Android paket kurucusu imza uyumluluğunu ayrıca denetler.
+- APK indirme ilerlemesi, tekrar deneme, Android yükleme izni ve kurulum ekranına geri dönme akışı eklendi.
+- Çevrimdışı kullanım korunur; Wear OS APK'sı telefon güncelleme akışından ayrı tutulur.
+
 ## 1.4.7 — Kayıt güvenilirliği ve GitHub sürümü
 - Kilometre, yakıt ve servis kayıtlarında boş, negatif veya tutarsız değerler engellenir; kilometre düşüşünde kullanıcıdan onay alınır.
 - Yakıt kaydında hızlı çift dokunuşla yinelenen kayıt oluşması önlenir; kayıt başarısız olursa geçici değişiklikler geri alınır.

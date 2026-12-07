@@ -321,4 +321,37 @@ public class GarajimNativeBridge {
     public String getWearStatus() {
         try { return GarajimWearSync.getStatusJson(context); } catch (Exception e) { return "{\"connected\":false}"; }
     }
+
+
+    // ---------- Güvenli GitHub APK güncellemesi ----------
+    @JavascriptInterface
+    public String getInstalledVersion() {
+        return GarajimUpdateManager.getInstalledVersion(context);
+    }
+
+    @JavascriptInterface
+    public boolean canInstallUnknownApps() {
+        return GarajimUpdateManager.canInstallUnknownApps(context);
+    }
+
+    @JavascriptInterface
+    public String startUpdateDownload(String url, String fileName, String expectedSha256) {
+        return GarajimUpdateManager.startUpdateDownload(context, url, fileName, expectedSha256);
+    }
+
+    @JavascriptInterface
+    public String getUpdateDownloadStatus() {
+        return GarajimUpdateManager.getUpdateDownloadStatus(context);
+    }
+
+    @JavascriptInterface
+    public String installDownloadedUpdate() {
+        return GarajimUpdateManager.installDownloadedUpdate(context, activity);
+    }
+
+    @JavascriptInterface
+    public boolean resetUpdateInstallerPrompt() {
+        return GarajimUpdateManager.resetInstallerPrompt(context);
+    }
+
 }
