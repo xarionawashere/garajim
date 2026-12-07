@@ -1,5 +1,5 @@
 /* Garajım Owner Developer Console.
- * Local owner gate only: no shared master password, remote backdoor, or network endpoint.
+ * Local owner gate only; no shared credential or network endpoint.
  * Seven taps on the Garajım wordmark opens a PIN gate. PIN verifier is salted and hashed.
  */
 (function () {
