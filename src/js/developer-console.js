@@ -20,8 +20,16 @@
     if (!window.crypto || !window.crypto.subtle || !window.TextEncoder) {
       throw new Error('Güvenli PIN doğrulaması bu cihazda desteklenmiyor.');
     }
-    const data = new TextEncoder().encode(salt + ':' + pin);
-    return bytesToHex(await window.crypto.subtle.digest('SHA-256', data));
+    const material = await window.crypto.subtle.importKey(
+      'raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveBits']
+    );
+    const bits = await window.crypto.subtle.deriveBits({
+      name: 'PBKDF2',
+      salt: new TextEncoder().encode(salt),
+      iterations: 120000,
+      hash: 'SHA-256'
+    }, material, 256);
+    return bytesToHex(bits);
   }
   function getPinRecord() {
     return { hash: localStorage.getItem(PREF_HASH) || '', salt: localStorage.getItem(PREF_SALT) || '' };
