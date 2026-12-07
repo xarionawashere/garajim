@@ -298,6 +298,14 @@ public class WearMainActivity extends Activity implements DataClient.OnDataChang
         ownerConsolePrefs().edit().remove("pin_failures").remove("pin_lock_until").apply();
     }
 
+    private boolean ownerConsoleBiometricAvailable() {
+        if (Build.VERSION.SDK_INT < 28 || !getPackageManager().hasSystemFeature("android.hardware.fingerprint")) return false;
+        try {
+            android.hardware.fingerprint.FingerprintManager fingerprint = (android.hardware.fingerprint.FingerprintManager) getSystemService(FINGERPRINT_SERVICE);
+            return fingerprint != null && fingerprint.isHardwareDetected() && fingerprint.hasEnrolledFingerprints();
+        } catch (Exception e) { return false; }
+    }
+
     private void showOwnerConsolePinGate() {
         long waitMs = ownerConsoleLockRemainingMs();
         if (waitMs > 0) {
@@ -311,14 +319,14 @@ public class WearMainActivity extends Activity implements DataClient.OnDataChang
         pin.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         pin.setSingleLine(true);
         pin.setHint("6–12 haneli PIN");
-        new AlertDialog.Builder(this)
+        AlertDialog gate = new AlertDialog.Builder(this)
             .setTitle(savedHash.isEmpty() ? "Sahip PIN'i oluştur" : "Developer Console")
             .setMessage(savedHash.isEmpty()
                 ? "İlk kullanımda bu saate özel bir PIN oluştur. Telefonla aynı PIN'i kullanabilirsin; PIN cihazlar arasında gönderilmez."
-                : "Gizli konsolu açmak için kişisel PIN'ini gir.")
+                : "Gizli konsolu açmak için kişisel PIN'ini gir. Destekleniyorsa parmak izi de kullanılabilir.")
             .setView(pin)
             .setNegativeButton("İptal", null)
-            .setPositiveButton(savedHash.isEmpty() ? "Devam" : "Aç", (dialog, which) -> {
+            .setPositiveButton(savedHash.isEmpty() ? "Devam" : "PIN ile aç", (dialog, which) -> {
                 String value = pin.getText().toString();
                 if (!value.matches("\\d{6,12}")) {
                     Toast.makeText(this, "PIN 6–12 rakam olmalı", Toast.LENGTH_SHORT).show();
@@ -343,9 +351,53 @@ public class WearMainActivity extends Activity implements DataClient.OnDataChang
                 } catch (Exception e) {
                     Toast.makeText(this, "PIN doğrulanamadı", Toast.LENGTH_SHORT).show();
                 }
-            }).show();
+            }).create();
+        gate.show();
+        if (!savedHash.isEmpty() && ownerConsoleBiometricAvailable()
+                && ownerConsolePrefs().getBoolean("biometric_enabled", false)) {
+            mainHandler.postDelayed(() -> showOwnerConsoleBiometricPrompt(false), 250L);
+        }
     }
 
+    private void showOwnerConsoleBiometricPrompt(boolean enableOnSuccess) {
+        if (!ownerConsoleBiometricAvailable()) {
+            Toast.makeText(this, "Bu saatte kayıtlı parmak izi sensörü bulunamadı; PIN ile devam et", Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (Build.VERSION.SDK_INT < 28) {
+            Toast.makeText(this, "Bu Android sürümünde biyometrik pencere kullanılamıyor; PIN ile devam et", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            java.util.concurrent.Executor executor = command -> mainHandler.post(command);
+            android.hardware.biometrics.BiometricPrompt prompt = new android.hardware.biometrics.BiometricPrompt.Builder(this)
+                .setTitle("Garajım · Developer Console")
+                .setSubtitle("Parmak izini doğrula")
+                .setDescription("PIN bu saatte yedek giriş olarak kalır.")
+                .setNegativeButton("PIN kullan", executor, (dialog, which) -> { })
+                .build();
+            prompt.authenticate(new android.os.CancellationSignal(), executor, new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
+                @Override public void onAuthenticationSucceeded(android.hardware.biometrics.BiometricPrompt.AuthenticationResult result) {
+                    super.onAuthenticationSucceeded(result);
+                    if (enableOnSuccess) ownerConsolePrefs().edit().putBoolean("biometric_enabled", true).apply();
+                    runOnUiThread(() -> {
+                        Toast.makeText(WearMainActivity.this, enableOnSuccess ? "Parmak iziyle giriş etkinleştirildi" : "Parmak izi doğrulandı", Toast.LENGTH_SHORT).show();
+                        showOwnerConsolePanel();
+                    });
+                }
+                @Override public void onAuthenticationFailed() {
+                    super.onAuthenticationFailed();
+                    // The Android system prompt remains open for another attempt.
+                }
+                @Override public void onAuthenticationError(int errorCode, CharSequence errString) {
+                    super.onAuthenticationError(errorCode, errString);
+                    runOnUiThread(() -> Toast.makeText(WearMainActivity.this, "Biyometri tamamlanmadı; PIN ile devam edebilirsin", Toast.LENGTH_SHORT).show());
+                }
+            });
+        } catch (Exception e) {
+            Toast.makeText(this, "Biyometrik doğrulama başlatılamadı; PIN ile devam et", Toast.LENGTH_SHORT).show();
+        }
+    }
     private void showOwnerConsolePinConfirm(String firstPin) {
         EditText confirm = new EditText(this);
         confirm.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
@@ -376,7 +428,10 @@ public class WearMainActivity extends Activity implements DataClient.OnDataChang
     }
 
     private void showOwnerConsolePanel() {
-        String[] actions = {"Canlı sistem durumu", "Titreşim testi", "Telefon–saat bağlantı testi", "PIN'i değiştir", "Kapat"};
+        boolean biometricAvailable = ownerConsoleBiometricAvailable();
+        boolean biometricEnabled = ownerConsolePrefs().getBoolean("biometric_enabled", false);
+        String biometricAction = biometricAvailable ? (biometricEnabled ? "Parmak iziyle erişimi kapat" : "Parmak iziyle erişimi etkinleştir") : "Parmak izi sensörü yok";
+        String[] actions = {"Canlı sistem durumu", "Titreşim testi", "Telefon–saat bağlantı testi", biometricAction, "PIN'i değiştir", "Kapat"};
         new AlertDialog.Builder(this)
             .setTitle("Garajım · Owner Console")
             .setItems(actions, (dialog, which) -> {
@@ -408,6 +463,17 @@ public class WearMainActivity extends Activity implements DataClient.OnDataChang
                 } else if (which == 2) {
                     runOwnerConsoleLinkTest();
                 } else if (which == 3) {
+                    if (!ownerConsoleBiometricAvailable()) {
+                        Toast.makeText(this, "Bu saatte kayıtlı parmak izi sensörü yok; PIN ile devam et", Toast.LENGTH_LONG).show();
+                        showOwnerConsolePanel();
+                    } else if (ownerConsolePrefs().getBoolean("biometric_enabled", false)) {
+                        ownerConsolePrefs().edit().putBoolean("biometric_enabled", false).apply();
+                        Toast.makeText(this, "Parmak iziyle erişim kapatıldı", Toast.LENGTH_SHORT).show();
+                        showOwnerConsolePanel();
+                    } else {
+                        showOwnerConsoleBiometricPrompt(true);
+                    }
+                } else if (which == 4) {
                     showOwnerConsoleChangePinGate();
                 }
             }).show();
