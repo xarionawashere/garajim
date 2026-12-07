@@ -22,6 +22,7 @@ ok(/publishBiometricResult/.test(bridge) && /window\.garajimBiometricResult/.tes
 ok(/id="garajimDevBiometricBtn"/.test(dev) && /data-dev-action="biometric"/.test(dev), 'Developer Console hem biyometrik açma hem de erişimi etkinleştirme seçeneği içeriyor');
 ok(/window\.garajimBiometricResult = function/.test(dev) && /unlockConsoleWithBiometric/.test(dev) && /setTimeout\(lockConsole, 5 \* 60 \* 1000\)/.test(dev), 'Developer Console biyometrik sonucu yönetiyor ve 5 dakikalık otomatik kilidi koruyor');
 ok(/ownerConsoleBiometricAvailable/.test(wear) && /android\.hardware\.biometrics\.BiometricPrompt/.test(wear), 'Wear OS sensör destekliyorsa yerel sistem biyometri penceresi sunuyor');
+ok(/ownerConsoleGateDialog != null && ownerConsoleGateDialog\.isShowing\(\)[\s\S]{0,160}ownerConsoleGateDialog\.dismiss\(\)/.test(wear), 'Wear OS biyometrisi başarılı olunca PIN iletişim kutusu arkada açık kalmıyor');
 ok(/android\.hardware\.fingerprint/.test(wear) && /"PIN ile aç"/.test(wear) && /"pin_hash"/.test(wear), 'Wear OS cihazda parmak izi sensörü yoksa PIN yedek giriş olarak kalıyor');
 ok(/android\.permission\.USE_BIOMETRIC/.test(manifest) && /android\.hardware\.fingerprint" android:required="false"/.test(manifest), 'Wear manifest biyometri iznini ve opsiyonel sensör özelliğini bildiriyor');
 ok(/androidx\.biometric:biometric:1\.1\.0/.test(workflow), 'CI derlemesi telefon için AndroidX Biometric bağımlılığını ekliyor');
