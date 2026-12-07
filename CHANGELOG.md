@@ -1,3 +1,9 @@
+## 1.4.8 — Otomatik güncelleme ve hava durumu düzeltmeleri
+- Telefon ve Wear OS için imzalı APK'larla GitHub Release üzerinden sürüm dağıtımı ve uygulama içi güncelleme akışı eklendi.
+- Açık dünya haritasındaki yağmur/kar efektlerinin katman sıralaması düzeltildi.
+- Hava durumu isteği başarısız olduğunda sonraki GPS güncellemesinde yeniden deneme sağlandı.
+- Hava durumu katmanı ve yeniden deneme davranışı için regresyon testleri eklendi.
+
 ## 1.4.7 — Kayıt güvenilirliği ve GitHub sürümü
 - Kilometre, yakıt ve servis kayıtlarında boş, negatif veya tutarsız değerler engellenir; kilometre düşüşünde kullanıcıdan onay alınır.
 - Yakıt kaydında hızlı çift dokunuşla yinelenen kayıt oluşması önlenir; kayıt başarısız olursa geçici değişiklikler geri alınır.
