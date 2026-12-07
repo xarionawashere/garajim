@@ -168,7 +168,7 @@
     const record = getPinRecord();
     const waitMs = pinLockRemainingMs();
     if (waitMs > 0) { setMessage('Çok fazla yanlış deneme. ' + Math.ceil(waitMs / 1000) + ' saniye daha bekle.', true); return; }
-    if (!/^\\d{6,12}$/.test(pin)) {
+    if (!/^\d{6,12}$/.test(pin)) {
       if (record.hash) { const delay = registerPinFailure(); setMessage(pinFailureMessage(delay), true); }
       else setMessage('PIN 6–12 rakam olmalı.', true);
       return;
@@ -216,8 +216,8 @@
     const record = getPinRecord();
     const waitMs = pinLockRemainingMs();
     if (waitMs > 0) { setMessage('Çok fazla yanlış deneme. ' + Math.ceil(waitMs / 1000) + ' saniye daha bekle.', true); return; }
-    if (!/^\\d{6,12}$/.test(currentPin)) { const delay = registerPinFailure(); setMessage(pinFailureMessage(delay), true); return; }
-    if (!/^\\d{6,12}$/.test(newPin)) { setMessage('Yeni PIN 6–12 rakam olmalı.', true); return; }
+    if (!/^\d{6,12}$/.test(currentPin)) { const delay = registerPinFailure(); setMessage(pinFailureMessage(delay), true); return; }
+    if (!/^\d{6,12}$/.test(newPin)) { setMessage('Yeni PIN 6–12 rakam olmalı.', true); return; }
     if (newPin !== confirmPin) { setMessage('Yeni PIN girişleri eşleşmiyor.', true); return; }
     try {
       const currentHash = await hashPin(currentPin, record.salt);
