@@ -12,6 +12,11 @@ on:
         description: 'Testleri atla (yalnizca acil durumda)'
         type: boolean
         default: false
+      publish_release_tag:
+        description: 'Başarılı derlemenin APK dosyalarını mevcut GitHub Release etiketine yükle (ör. v1.4.8)'
+        type: string
+        required: false
+        default: ''
 
 jobs:
   build:
@@ -306,29 +311,37 @@ jobs:
           retention-days: 14
 
       - name: Kalici yayin dosyalarini hazirla
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish_release_tag != '')
+        env:
+          PUBLISH_RELEASE_TAG: ${{ inputs.publish_release_tag }}
         run: |
           set -euo pipefail
           if [ "${{ steps.signing.outputs.build_type }}" != "release" ]; then
             echo "GitHub Release için imzalı APK gerekli; release imza secret'ları ayarlı değil."
             exit 1
           fi
+          RELEASE_TAG="${GITHUB_REF_NAME}"
+          if [ -n "${PUBLISH_RELEASE_TAG}" ]; then RELEASE_TAG="${PUBLISH_RELEASE_TAG}"; fi
+          if [ "${RELEASE_TAG}" != "v$(node -p "require('./package.json').version")" ]; then
+            echo "Release etiketi package.json sürümüyle eşleşmiyor: ${RELEASE_TAG}"
+            exit 1
+          fi
           mkdir -p release-assets
-          cp android/app/build/outputs/apk/release/*.apk release-assets/Garajim-Telefon-${GITHUB_REF_NAME}.apk
-          cp android/wear/build/outputs/apk/release/*.apk release-assets/Garajim-WearOS-${GITHUB_REF_NAME}.apk
+          cp android/app/build/outputs/apk/release/*.apk "release-assets/Garajim-Telefon-${RELEASE_TAG}.apk"
+          cp android/wear/build/outputs/apk/release/*.apk "release-assets/Garajim-WearOS-${RELEASE_TAG}.apk"
           (cd release-assets && sha256sum *.apk > SHA256SUMS.txt)
 
       - name: Release dosyalarini yukle
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish_release_tag != '')
         uses: actions/upload-artifact@v6
         with:
-          name: Garajim-Release-${{ github.ref_name }}
+          name: Garajim-Release-${{ inputs.publish_release_tag || github.ref_name }}
           path: release-assets/*
           if-no-files-found: error
           retention-days: 1
 
   publish-release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish_release_tag != '')
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -343,7 +356,7 @@ jobs:
       - name: GitHub Release olustur
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG_NAME: ${{ github.ref_name }}
+          TAG_NAME: ${{ inputs.publish_release_tag || github.ref_name }}
         run: |
           if gh release view "$TAG_NAME" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
             gh release upload "$TAG_NAME" release-assets/* \
