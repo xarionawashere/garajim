@@ -1237,7 +1237,7 @@ html.light .ach-shell{background:#f4f6fa;color:#152033;border-color:rgba(15,23,4
         </div>
       </div>
       <div id="pinBtns" class="flex gap-2"></div>
-      <p class="text-[10px] text-slate-600 mt-3 leading-relaxed">PIN uygulamayı kilitler ama verileri şifrelemez. Telefonun kilidi ayrıca açık kalsın.</p>
+      <p id="pinBiometricNote" class="text-[10px] text-slate-600 mt-3 leading-relaxed">PIN uygulamayı kilitler ama verileri şifrelemez. Telefonun kilidi ayrıca açık kalsın.</p>
     </div>
 
     <p class="text-xs text-slate-500 uppercase mb-2">Hatırlatma</p>
@@ -1329,6 +1329,7 @@ html.light .ach-shell{background:#f4f6fa;color:#152033;border-color:rgba(15,23,4
   <p id="lockMsg" class="text-sm text-slate-500 mt-1 h-5"></p>
   <div id="pinDots" class="flex gap-4 my-7"></div>
   <div id="pinPad" class="grid grid-cols-3 gap-4"></div>
+  <button id="lockBiometric" type="button" onclick="startPinBiometric()" class="hidden mt-4 rounded-xl border border-white/10 bg-white/5 px-5 py-3 text-sm text-slate-200"><i class="fa-solid fa-fingerprint mr-2"></i>Parmak iziyle aç</button>
   <button id="lockCancel" onclick="hideLock()" class="mt-6 text-sm text-slate-400 hidden">Vazgeç</button>
   <button id="lockForgot" onclick="forgotPin()" class="mt-6 text-xs text-slate-500">PIN’imi unuttum</button>
 </div>
