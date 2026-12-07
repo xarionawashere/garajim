@@ -46,6 +46,8 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.PBEKeySpec;
 import java.util.ArrayList;
 import java.util.ArrayDeque;
 import java.util.List;
@@ -269,11 +271,15 @@ public class WearMainActivity extends Activity implements DataClient.OnDataChang
     }
 
     private String ownerPinHash(String salt, String pin) throws Exception {
-        MessageDigest digest = MessageDigest.getInstance("SHA-256");
-        byte[] hash = digest.digest((salt + ":" + pin).getBytes(StandardCharsets.UTF_8));
-        StringBuilder out = new StringBuilder(hash.length * 2);
-        for (byte value : hash) out.append(String.format(Locale.US, "%02x", value & 0xff));
-        return out.toString();
+        PBEKeySpec spec = new PBEKeySpec(pin.toCharArray(), salt.getBytes(StandardCharsets.UTF_8), 120000, 256);
+        try {
+            byte[] hash = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded();
+            StringBuilder out = new StringBuilder(hash.length * 2);
+            for (byte value : hash) out.append(String.format(Locale.US, "%02x", value & 0xff));
+            return out.toString();
+        } finally {
+            spec.clearPassword();
+        }
     }
 
     private void showOwnerConsolePinGate() {
