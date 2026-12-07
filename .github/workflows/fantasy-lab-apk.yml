@@ -1,0 +1,58 @@
+name: Fantasy Lab APK
+
+on:
+  push:
+    branches: ["codex/fantasy-lab-ghost-garage", "fantasy-lab/**"]
+    paths:
+      - "fantasy-lab/**"
+      - ".github/workflows/fantasy-lab-apk.yml"
+  pull_request:
+    paths:
+      - "fantasy-lab/**"
+      - ".github/workflows/fantasy-lab-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-debug:
+    name: Build isolated Fantasy Lab APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: fantasy-lab
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 20
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install Capacitor
+        run: npm install --no-audit --no-fund
+
+      - name: Generate isolated Android project
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Build debug APK
+        run: cd android && ./gradlew assembleDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Garajim-Fantasy-Lab-debug
+          path: fantasy-lab/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+

@@ -1,0 +1,9 @@
+{
+  "appId": "com.garajim.fantasylab",
+  "appName": "Garajım Fantasy Lab",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}
+

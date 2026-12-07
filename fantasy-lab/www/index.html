@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="theme-color" content="#07090d">
+  <meta name="description" content="Garajım Fantasy Lab — Ghost Garage: Nightshift">
+  <title>GHOST GARAGE — NIGHTSHIFT</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-world="nocturne">
+  <canvas id="world" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#home" aria-label="Ghost Garage ana ekran">
+        <span class="brand-mark"><i></i><i></i><i></i></span>
+        <span>GARAJIM <b>FANTASY LAB</b></span>
+      </a>
+      <div class="top-status"><span class="live-dot"></span><span>LAB / 001</span><span class="status-sep">·</span><span id="clock">00:00</span></div>
+      <button class="icon-btn sound-btn" id="soundButton" aria-label="Ortam sesini aç veya kapat" title="Ses manzarası">♪<span class="sound-bars"><i></i><i></i><i></i></span></button>
+    </header>
+
+    <main id="home" class="home-view">
+      <section class="intro-row">
+        <div class="eyebrow"><span class="eyebrow-line"></span> DENEYSEL EVREN / 01</div>
+        <button class="world-trigger" id="worldButton"><span class="world-glyph">◉</span><span><small>ŞU ANKİ DÜNYA</small><b id="worldName">NOCTURNE</b></span><span class="chevron">⌄</span></button>
+      </section>
+
+      <section class="hero-grid" aria-label="Ghost Garage sahnesi">
+        <div class="hero-copy">
+          <div class="archive-id"><span>ARAÇ ARŞİVİ</span><span class="archive-rule"></span><span>№ 001</span></div>
+          <h1>GECE<br><em>VARDİYASI</em></h1>
+          <p class="hero-lede">Burada hiçbir motor susmaz.<br>Henüz uyandırılmamış olanlar hariç.</p>
+          <div class="vehicle-title"><span class="vehicle-index">01</span><div><b>AFTERIMAGE</b><small>PROTOTİP / SINIFLANDIRILMAMIŞ</small></div></div>
+          <div class="vehicle-actions">
+            <button class="primary-btn" id="awakenButton"><span class="btn-orbit">↗</span><span>GÖLGEYİ UYANDIR</span><span class="btn-arrow">→</span></button>
+            <button class="text-btn" id="storyButton">ARŞİV NOTUNU AÇ <span>↗</span></button>
+          </div>
+          <div class="scene-meta"><span><i class="meta-mark">⌖</i> KONUM <b id="locationName">KAT −03 / DOĞU HANGARI</b></span><span><i class="meta-mark">◷</i> ZAMAN <b id="sceneTime">02:17 AM</b></span></div>
+        </div>
+
+        <div class="garage-stage" id="stage" aria-label="Sanal garaj sahnesi">
+          <div class="stage-label stage-label-top"><span class="crosshair">⊹</span> ARCHIVE 01 <span class="stage-label-line"></span> LIVE FEED</div>
+          <div class="bay-number">01<span>/04</span></div>
+          <div class="light-cone"></div>
+          <div class="holo-ring ring-one"></div><div class="holo-ring ring-two"></div>
+          <div class="car-wrap" id="carWrap" role="img" aria-label="Gelecekten kalmış gibi görünen Afterimage konsept otomobili">
+            <div class="car-shadow"></div>
+            <svg class="car-svg" viewBox="0 0 900 390" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <defs>
+                <linearGradient id="body" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c7dadb" stop-opacity=".94"/><stop offset=".27" stop-color="#334b50" stop-opacity=".96"/><stop offset=".68" stop-color="#10191e"/><stop offset="1" stop-color="#9db1b2" stop-opacity=".82"/></linearGradient>
+                <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a8eff1" stop-opacity=".64"/><stop offset="1" stop-color="#13272d" stop-opacity=".84"/></linearGradient>
+                <linearGradient id="beam" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#eafcff"/><stop offset=".55" stop-color="#a9f1eb"/><stop offset="1" stop-color="#62d9e6" stop-opacity="0"/></linearGradient>
+                <filter id="glow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+              </defs>
+              <ellipse cx="452" cy="316" rx="344" ry="31" fill="#53ccd1" opacity=".1"/>
+              <path d="M79 252 123 220 224 196 295 120Q327 88 381 83l151-8q39-1 67 25l106 94 82 28q32 11 41 42l7 29-64 24H141l-76-29 14-29Z" fill="url(#body)" stroke="#bfd8d7" stroke-opacity=".72" stroke-width="2"/>
+              <path d="m316 125q23-27 67-30l104-5-8 94-209 9Z" fill="url(#glass)" stroke="#9ce0df" stroke-opacity=".5" stroke-width="2"/>
+              <path d="m506 88 27-1q32 0 56 24l91 77-190-2Z" fill="url(#glass)" stroke="#9ce0df" stroke-opacity=".48" stroke-width="2"/>
+              <path d="m284 205 366-4 89 28-472 13-153-2 35-25Z" fill="#0a1116" opacity=".78"/>
+              <path d="m105 251 91 2m502 0 91-4" stroke="#bbffff" stroke-width="4" filter="url(#glow)"/>
+              <path d="m738 237 89 24-6 11-85-14Z" fill="url(#beam)" filter="url(#glow)"/>
+              <path d="m88 241 83-22" stroke="#e6ffff" stroke-width="5" filter="url(#glow)"/>
+              <path d="m235 202 35 58m274-164-10 91m95-73 21 79" stroke="#d6efee" stroke-opacity=".54" stroke-width="2"/>
+              <path d="m226 288 435-1m-341-34 18-38m210 36 11-40" stroke="#88c9c9" stroke-opacity=".65" stroke-width="2"/>
+              <circle cx="253" cy="279" r="45" fill="#080c10" stroke="#91b7b9" stroke-width="4"/><circle cx="253" cy="279" r="28" fill="#111b20" stroke="#4fcfd4" stroke-opacity=".7" stroke-width="3"/><circle cx="253" cy="279" r="7" fill="#a1f2ee"/>
+              <circle cx="665" cy="279" r="45" fill="#080c10" stroke="#91b7b9" stroke-width="4"/><circle cx="665" cy="279" r="28" fill="#111b20" stroke="#4fcfd4" stroke-opacity=".7" stroke-width="3"/><circle cx="665" cy="279" r="7" fill="#a1f2ee"/>
+              <path d="m139 265 57 1m471 0 58-1" stroke="#e1ffff" stroke-width="3" opacity=".8"/>
+              <path d="M359 176h75m118 0h45" stroke="#d8ffff" stroke-opacity=".43" stroke-width="2"/>
+            </svg>
+            <div class="car-glow"></div>
+          </div>
+          <div class="stage-coordinate coord-a">40°58' N<br>29°01' E</div>
+          <div class="stage-coordinate coord-b">SIGNAL: <b>UNSTABLE</b></div>
+          <div class="stage-floor"></div>
+          <div class="stage-caption"><span>GÖRÜNTÜDEKİ KAYNAK TANIMLANAMADI</span><span class="caption-dots"><i></i><i></i><i></i></span></div>
+          <button class="rotate-hint" id="rotateHint" aria-label="Aracı döndürmek için sürükle"><span>⤺</span> DÖNDÜRMEK İÇİN SÜRÜKLE</button>
+        </div>
+      </section>
+
+      <section class="bottom-row">
+        <div class="signal-card"><div class="signal-icon">⌁</div><div class="signal-copy"><small>SİNYAL KAYDI</small><b>Tanıdık bir şey var burada.</b></div><span class="signal-time">02:17:08</span><span class="signal-live">REC</span></div>
+        <div class="bottom-actions"><button class="ghost-btn" id="driveButton"><span class="steer-icon">⌁</span><span><small>SONRAKİ DENEY</small><b>REDLINE DREAMS</b></span><i>↗</i></button><button class="archive-btn" id="archiveButton"><span>▦</span><span>ARŞİV</span></button></div>
+      </section>
+
+      <footer class="footer"><span>GARJIM / FANTASY LAB <i>—</i> BUILD 001</span><span>GERÇEKLİK DURUMU: <b>ASKIDA</b></span><span class="footer-right">BİR HAYAL MAKİNESİ <b>✳</b></span></footer>
+    </main>
+  </div>
+
+  <section class="drive-view hidden" id="driveView" aria-label="Redline Dreams sürüş simülasyonu">
+    <canvas id="road"></canvas>
+    <div class="drive-top"><button class="icon-btn back-btn" id="exitDrive" aria-label="Garaja dön">←</button><div><small>FANTASY LAB / TEST PİSTİ</small><b id="driveWorld">NOCTURNE — REDLINE DREAMS</b></div><span class="sim-badge"><i></i> SİMÜLASYON</span></div>
+    <div class="drive-hud"><div class="speed"><span id="speedValue">000</span><small>KM/H</small></div><div class="drive-stat"><small>DEVRİ</small><b id="rpmValue">0.0</b><div class="rpm-meter"><i id="rpmBar"></i></div></div><div class="drive-stat"><small>YOL VERİSİ</small><b id="roadValue">YANSIMA / 00</b></div></div>
+    <div class="drive-bottom"><div class="drive-note"><span class="live-dot"></span> Yalnızca görsel bir deney. Gerçek araç verisi kullanılmıyor.</div><div class="steer-controls"><button id="steerLeft" aria-label="Sola yönel">←</button><button id="steerRight" aria-label="Sağa yönel">→</button></div><button class="exit-drive" id="exitDriveText">HANGARA DÖN <span>↗</span></button></div>
+  </section>
+
+  <div class="modal-layer hidden" id="modalLayer" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-backdrop" id="modalBackdrop"></div>
+    <section class="modal-card"><button class="modal-close" id="modalClose" aria-label="Kapat">×</button><div class="modal-kicker" id="modalKicker">ARŞİV NOTU / 001</div><h2 id="modalTitle">Bu araç<br>buraya nasıl geldi?</h2><div id="modalBody" class="modal-body"></div><div id="modalChoices" class="modal-choices"></div></section>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
+
