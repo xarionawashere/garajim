@@ -350,7 +350,7 @@ jobs:
       - name: Release APK dosyalarini indir
         uses: actions/download-artifact@v6
         with:
-          name: Garajim-Release-${{ github.ref_name }}
+          name: Garajim-Release-${{ inputs.publish_release_tag || github.ref_name }}
           path: release-assets
 
       - name: GitHub Release olustur
