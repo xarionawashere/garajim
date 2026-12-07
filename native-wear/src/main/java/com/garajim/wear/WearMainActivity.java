@@ -331,11 +331,10 @@ public class WearMainActivity extends Activity implements DataClient.OnDataChang
                 }
                 String salt = UUID.randomUUID().toString();
                 try {
-                    boolean saved = ownerConsolePrefs().edit()
+                    ownerConsolePrefs().edit()
                         .putString("pin_salt", salt)
                         .putString("pin_hash", ownerPinHash(salt, firstPin))
-                        .apply() == null;
-                    // apply() is asynchronous and returns void; successful invocation is sufficient.
+                        .apply();
                     showOwnerConsolePanel();
                 } catch (Exception e) {
                     Toast.makeText(this, "PIN kaydedilemedi", Toast.LENGTH_SHORT).show();
