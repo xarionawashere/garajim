@@ -17,6 +17,6 @@ ok(/garajimTestAchievementCelebration/.test(js) && /localStorage\.setItem\('gara
 ok(/ownerConsoleTapCount >= 7/.test(wear) && /showOwnerConsolePinGate\(\)/.test(wear), 'Wear OS konsolu gizli 7 dokunuşla açılıyor');
 ok(/ownerPinHash\(String salt, String pin\)/.test(wear) && /MessageDigest\.isEqual/.test(wear), 'Wear OS PIN hash doğrulaması ve sabit süreli karşılaştırma kullanıyor');
 ok(/garajim_owner_console/.test(wear) && /showOwnerConsolePanel\(\)/.test(wear), "Wear OS PIN'i yerel saklanıyor ve sahip paneli açılıyor");
-ok(/data-dev-action="achievement-lab"/.test(js) && /garajimOpenAchievementTestMenu\(\)/.test(js), "rozet ve DNA laboratuvarı Developer Console içinden açılıyor");
+ok(/data-dev-action="achievement-lab"/.test(js) && /window\.garajimOpenAchievementTestMenu/.test(js), "rozet ve DNA laboratuvarı Developer Console içinden açılıyor");
 ok(/window\.garajimDeveloperConsoleIsUnlocked\s*=\s*\(\)\s*=>\s*unlocked/.test(js) && /garajimCloseAchievementTestMenu/.test(js), "laboratuvar PIN oturumuna bağlı ve kilitlenince kapanıyor");
 ok(!/master.?password|backdoor|remote.?unlock/i.test(js + wear), 'uzaktan açılan gizli arka kapı veya sabit ana parola yok');

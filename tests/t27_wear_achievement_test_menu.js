@@ -12,7 +12,7 @@ ok(!/achievementHiddenTestTapCount|function achievementHiddenTestTap/.test(html)
 ok(/function achievementOpenTestMenu\(\)\{[\s\S]{0,650}garajimDeveloperConsoleIsUnlocked/.test(html), 'laboratuvar acilisi Developer Console PIN oturumunu dogruluyor');
 ok(/function achievementRunCelebrationTest\(target\)\{[\s\S]{0,650}garajimDeveloperConsoleIsUnlocked/.test(html), 'kutlama testi dogrudan cagrildiginda da PIN oturumu araniyor');
 ok(/window\.garajimOpenAchievementTestMenu=achievementOpenTestMenu/.test(html) && /window\.garajimCloseAchievementTestMenu=achievementCloseTestMenu/.test(html), 'laboratuvar mevcut test yardimcilarini koruyor');
-ok(/data-dev-action="achievement-lab"/.test(dev) && /garajimOpenAchievementTestMenu\(\)/.test(dev), 'laboratuvar tek giris olarak Developer Console icine eklendi');
+ok(/data-dev-action="achievement-lab"/.test(dev) && /window\.garajimOpenAchievementTestMenu/.test(dev), 'laboratuvar tek giris olarak Developer Console icine eklendi');
 ok(/window\.garajimDeveloperConsoleIsUnlocked\s*=\s*\(\)\s*=>\s*unlocked/.test(dev) && /setTimeout\(lockConsole, 5 \* 60 \* 1000\)/.test(dev), 'laboratuvar erisimi konsol oturumuna bagli ve otomatik kilit korunuyor');
 ok(/window\.garajimTestAchievementCelebration=function\(rarity,target\)/.test(html), 'kutlama testi icin mevcut yardimci komut korunuyor');
 ok(/achievementRunCelebrationTest\('both'\)/.test(html) && /achievementRunCelebrationTest\('watch'\)/.test(html) && /achievementRunCelebrationTest\('phone'\)/.test(html), 'telefon+saat ve tek cihaz kutlama testleri mevcut');
