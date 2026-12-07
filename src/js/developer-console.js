@@ -407,6 +407,18 @@
         showDiagnosticOutput({ test: 'Telefon–saat tanılama', stateSyncRequested: stateSent, badgeTest: badgeResult ? { mode: badgeResult.mode, watchSendStarted: !!badgeResult.wearCallStarted, persistentAchievementCreated: !!badgeResult.persistentAchievementCreated } : { available: false }, deliveryConfirmed: false, note: 'Bu test gönderme çağrısını ve yerel bağlantı bilgisini gösterir; saatte gerçek teslimi ayrıca kontrol etmelisin.', diagnostics: info });
         setMessage(stateSent || (badgeResult && badgeResult.wearCallStarted) ? 'Test çağrıları başlatıldı. Sonuçlar panelde; saat tarafındaki gerçek teslimi kontrol et.' : 'Yerel Wear OS köprüsü bulunamadı. Telefonun native APK sürümünü ve saat eşleştirmesini kontrol et.', !(stateSent || (badgeResult && badgeResult.wearCallStarted)));
       }).catch(() => setMessage('Cihaz tanılama testi tamamlanamadı.', true));
+    } else if (action === 'biometric') {
+      const native = window.GarajimNative;
+      if (!getPinRecord().hash) { setMessage('Önce geliştirici PIN’ini oluştur.', true); return; }
+      if (!devBiometricAvailable() || !native || typeof native.disableBiometric !== 'function') { setMessage('Bu cihazda kullanılabilir güçlü biyometri bulunamadı; PIN ile devam et.', true); return; }
+      if (devBiometricEnabled()) {
+        try { native.disableBiometric('developer-console'); syncBiometricActions(); setMessage('Developer Console biyometrisi kapatıldı. PIN ile giriş çalışmaya devam eder.', false); }
+        catch (error) { setMessage('Biyometrik erişim kapatılamadı.', true); }
+      } else {
+        devBiometricEnablePending = true;
+        if (!requestNativeBiometric('developer-console', true)) { devBiometricEnablePending = false; setMessage('Biyometrik doğrulama başlatılamadı; PIN ile devam et.', true); }
+        else setMessage('Etkinleştirmek için Android sistem biyometrisini doğrula.', false);
+      }
     } else if (action === 'pin-change-toggle') {
       const panel = document.getElementById('garajimDevChangePin');
       if (panel) { panel.classList.toggle('hidden'); if (!panel.classList.contains('hidden')) document.getElementById('garajimDevCurrentPin').focus(); }
