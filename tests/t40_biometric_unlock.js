@@ -19,8 +19,11 @@ ok(/window\.garajimHandleAppBiometricResult/.test(settings) && /pinMode === 'ver
 ok(/androidx\.biometric\.BiometricPrompt/.test(bridge) && /BiometricManager\.Authenticators\.BIOMETRIC_STRONG/.test(bridge), 'Android tarafı sistemin güçlü biyometrik doğrulamasını kullanıyor');
 ok(/isValidBiometricPurpose/.test(bridge) && /"app-lock"\.equals\(purpose\)/.test(bridge) && /"developer-console"\.equals\(purpose\)/.test(bridge), 'native biyometri yalnızca iki tanımlı kullanım amacı için açılıyor');
 ok(/publishBiometricResult/.test(bridge) && /window\.garajimBiometricResult/.test(bridge), 'native biyometri sonucu JavaScript tarafına yalnızca başarı/hata iletiliyor');
+ok(/authenticateBiometric\(String purpose, boolean enableOnSuccess, String requestToken\)/.test(bridge) && /isValidBiometricRequestToken/.test(bridge) && /\[a-f0-9\]\{32\}/.test(bridge), 'native biyometri çağrısı tek kullanımlık istek anahtarı zorunlu tutuyor');
 ok(/id="garajimDevBiometricBtn"/.test(dev) && /data-dev-action="biometric"/.test(dev), 'Developer Console hem biyometrik açma hem de erişimi etkinleştirme seçeneği içeriyor');
 ok(/window\.garajimBiometricResult = function/.test(dev) && /unlockConsoleWithBiometric/.test(dev) && /setTimeout\(lockConsole, 5 \* 60 \* 1000\)/.test(dev), 'Developer Console biyometrik sonucu yönetiyor ve 5 dakikalık otomatik kilidi koruyor');
+ok(/requestNativeBiometric/.test(dev) && /expectedToken !== requestToken/.test(dev) && /window\.garajimRequestBiometric/.test(dev), 'JavaScript sahte biyometri callbackini tek kullanımlık token ile reddediyor');
+ok(/window\.garajimRequestBiometric/.test(settings) && !/N\.authenticateBiometric/.test(settings), 'uygulama PIN biyometrisi ortak güvenli istek kapısını kullanıyor');
 ok(/ownerConsoleBiometricAvailable/.test(wear) && /android\.hardware\.biometrics\.BiometricPrompt/.test(wear), 'Wear OS sensör destekliyorsa yerel sistem biyometri penceresi sunuyor');
 ok(/ownerConsoleGateDialog != null && ownerConsoleGateDialog\.isShowing\(\)[\s\S]{0,160}ownerConsoleGateDialog\.dismiss\(\)/.test(wear), 'Wear OS biyometrisi başarılı olunca PIN iletişim kutusu arkada açık kalmıyor');
 ok(/android\.hardware\.fingerprint/.test(wear) && /"PIN ile aç"/.test(wear) && /"pin_hash"/.test(wear), 'Wear OS cihazda parmak izi sensörü yoksa PIN yedek giriş olarak kalıyor');
