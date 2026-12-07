@@ -45,6 +45,7 @@ import com.google.android.gms.wearable.Wearable;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.ArrayDeque;
 import java.util.List;
@@ -84,6 +85,8 @@ public class WearMainActivity extends Activity implements DataClient.OnDataChang
     private final java.util.ArrayList<LinearLayout> wearPages = new java.util.ArrayList<>();
     private TextView wearPageDots;
     private int currentWearPage = 0;
+    private int ownerConsoleTapCount = 0;
+    private long ownerConsoleTapStartedAt = 0L;
     private float swipeDownX, swipeDownY;
     private int themeBg = Color.rgb(10,10,10), themeSurface = Color.rgb(20,20,20), themeAccent = Color.rgb(239,68,68), themeText = Color.rgb(241,245,249), themeMuted = Color.rgb(148,163,184);
     private MiniRouteView miniMap;
@@ -176,6 +179,19 @@ public class WearMainActivity extends Activity implements DataClient.OnDataChang
         maxSpeedView = findViewById(R.id.wearMaxSpeed);
         status = findViewById(R.id.wearStatus);
         connection = findViewById(R.id.wearConnection);
+        if (connection != null) connection.setOnClickListener(v -> {
+            long now = System.currentTimeMillis();
+            if (ownerConsoleTapStartedAt == 0L || now - ownerConsoleTapStartedAt > 4000L) {
+                ownerConsoleTapStartedAt = now;
+                ownerConsoleTapCount = 0;
+            }
+            ownerConsoleTapCount++;
+            if (ownerConsoleTapCount >= 7) {
+                ownerConsoleTapCount = 0;
+                ownerConsoleTapStartedAt = 0L;
+                showOwnerConsolePinGate();
+            }
+        });
         navStatus = findViewById(R.id.wearNavStatus);
         navArrow = findViewById(R.id.wearNavArrow);
         navDistance = findViewById(R.id.wearNavDistance);
@@ -246,6 +262,120 @@ public class WearMainActivity extends Activity implements DataClient.OnDataChang
         handleAchievementIntent(getIntent());
 
         playEnter();
+    }
+
+    private android.content.SharedPreferences ownerConsolePrefs() {
+        return getSharedPreferences("garajim_owner_console", MODE_PRIVATE);
+    }
+
+    private String ownerPinHash(String salt, String pin) throws Exception {
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        byte[] hash = digest.digest((salt + ":" + pin).getBytes(StandardCharsets.UTF_8));
+        StringBuilder out = new StringBuilder(hash.length * 2);
+        for (byte value : hash) out.append(String.format(Locale.US, "%02x", value & 0xff));
+        return out.toString();
+    }
+
+    private void showOwnerConsolePinGate() {
+        String savedHash = ownerConsolePrefs().getString("pin_hash", "");
+        EditText pin = new EditText(this);
+        pin.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        pin.setSingleLine(true);
+        pin.setHint("6–12 haneli PIN");
+        new AlertDialog.Builder(this)
+            .setTitle(savedHash.isEmpty() ? "Sahip PIN'i oluştur" : "Developer Console")
+            .setMessage(savedHash.isEmpty()
+                ? "İlk kullanımda bu saate özel bir PIN oluştur. Telefonla aynı PIN'i kullanabilirsin; PIN cihazlar arasında gönderilmez."
+                : "Gizli konsolu açmak için kişisel PIN'ini gir.")
+            .setView(pin)
+            .setNegativeButton("İptal", null)
+            .setPositiveButton(savedHash.isEmpty() ? "Devam" : "Aç", (dialog, which) -> {
+                String value = pin.getText().toString();
+                if (!value.matches("\\d{6,12}")) {
+                    Toast.makeText(this, "PIN 6–12 rakam olmalı", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if (savedHash.isEmpty()) {
+                    showOwnerConsolePinConfirm(value);
+                    return;
+                }
+                String salt = ownerConsolePrefs().getString("pin_salt", "");
+                try {
+                    byte[] expected = savedHash.getBytes(StandardCharsets.UTF_8);
+                    byte[] actual = ownerPinHash(salt, value).getBytes(StandardCharsets.UTF_8);
+                    if (!MessageDigest.isEqual(expected, actual)) {
+                        Toast.makeText(this, "PIN yanlış", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    showOwnerConsolePanel();
+                } catch (Exception e) {
+                    Toast.makeText(this, "PIN doğrulanamadı", Toast.LENGTH_SHORT).show();
+                }
+            }).show();
+    }
+
+    private void showOwnerConsolePinConfirm(String firstPin) {
+        EditText confirm = new EditText(this);
+        confirm.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        confirm.setSingleLine(true);
+        confirm.setHint("PIN'i tekrar gir");
+        new AlertDialog.Builder(this)
+            .setTitle("PIN'i doğrula")
+            .setView(confirm)
+            .setNegativeButton("İptal", null)
+            .setPositiveButton("Kaydet", (dialog, which) -> {
+                String second = confirm.getText().toString();
+                if (!firstPin.equals(second)) {
+                    Toast.makeText(this, "PIN'ler eşleşmiyor", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                String salt = UUID.randomUUID().toString();
+                try {
+                    boolean saved = ownerConsolePrefs().edit()
+                        .putString("pin_salt", salt)
+                        .putString("pin_hash", ownerPinHash(salt, firstPin))
+                        .apply() == null;
+                    // apply() is asynchronous and returns void; successful invocation is sufficient.
+                    showOwnerConsolePanel();
+                } catch (Exception e) {
+                    Toast.makeText(this, "PIN kaydedilemedi", Toast.LENGTH_SHORT).show();
+                }
+            }).show();
+    }
+
+    private void showOwnerConsolePanel() {
+        String[] actions = {"Sistem durumu", "Titreşim testi", "Telefon bağlantısını yenile", "Kapat"};
+        new AlertDialog.Builder(this)
+            .setTitle("Garajım · Owner Console")
+            .setItems(actions, (dialog, which) -> {
+                if (which == 0) {
+                    String info = "Cihaz: Wear OS\\nTelefon bağlantısı: " + (phoneConnected ? "bağlı" : "bağlı değil")
+                        + "\\nSürüş: " + (running ? (paused ? "duraklatıldı" : "aktif") : "boşta")
+                        + "\\nGPS: " + (gpsReady ? "hazır" : "bekleniyor")
+                        + "\\nAraç: " + (selectedPlate.isEmpty() ? "seçilmedi" : selectedPlate);
+                    new AlertDialog.Builder(this).setTitle("Tanılama").setMessage(info).setPositiveButton("Tamam", null).show();
+                } else if (which == 1) {
+                    try {
+                        if (Build.VERSION.SDK_INT >= 31) {
+                            VibratorManager vm = (VibratorManager) getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
+                            if (vm != null) vm.getDefaultVibrator().vibrate(VibrationEffect.createOneShot(120, VibrationEffect.DEFAULT_AMPLITUDE));
+                        } else {
+                            Vibrator vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+                            if (vibrator != null && vibrator.hasVibrator()) {
+                                if (Build.VERSION.SDK_INT >= 26) vibrator.vibrate(VibrationEffect.createOneShot(120, VibrationEffect.DEFAULT_AMPLITUDE));
+                                else vibrator.vibrate(120);
+                            }
+                        }
+                        Toast.makeText(this, "Titreşim testi gönderildi", Toast.LENGTH_SHORT).show();
+                    } catch (Exception e) {
+                        Toast.makeText(this, "Titreşim kullanılamıyor", Toast.LENGTH_SHORT).show();
+                    }
+                } else if (which == 2) {
+                    refreshPhoneConnection();
+                    send("request_sync");
+                    Toast.makeText(this, "Bağlantı yenileme istendi", Toast.LENGTH_SHORT).show();
+                }
+            }).show();
     }
 
     private void wirePress(View v, View.OnClickListener click) {
