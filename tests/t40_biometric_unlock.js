@@ -14,6 +14,7 @@ const ok = (condition, message) => { console.log((condition ? 'PASS ' : 'FAIL ')
 
 ok(/id="lockBiometric"/.test(html) && /id="pinBiometricNote"/.test(html), 'uygulama PIN kilidi ve güvenlik ayarlarında biyometri arayüzü var');
 ok(/function togglePinBiometric\(\)/.test(settings) && /function startPinBiometric\(\)/.test(settings), 'uygulama PIN kilidinden biyometri başlatılabiliyor ve ayarlardan açılıp kapatılabiliyor');
+ok(/function showLock\(mode\)[\s\S]{0,700}appBiometricEnabled\(\)[\s\S]{0,250}startPinBiometric\(\)/.test(settings), 'biyometri etkinse uygulama PIN ekranı açılırken otomatik deneniyor; PIN yedeği korunuyor');
 ok(/window\.garajimHandleAppBiometricResult/.test(settings) && /pinMode === 'verifyChange'/.test(settings) && /pinMode === 'verifyRemove'/.test(settings), 'biyometri uygulama kilidi, PIN değişikliği ve PIN kaldırma modlarını yönetiyor');
 ok(/androidx\.biometric\.BiometricPrompt/.test(bridge) && /BiometricManager\.Authenticators\.BIOMETRIC_STRONG/.test(bridge), 'Android tarafı sistemin güçlü biyometrik doğrulamasını kullanıyor');
 ok(/isValidBiometricPurpose/.test(bridge) && /"app-lock"\.equals\(purpose\)/.test(bridge) && /"developer-console"\.equals\(purpose\)/.test(bridge), 'native biyometri yalnızca iki tanımlı kullanım amacı için açılıyor');
