@@ -59,6 +59,7 @@
         <div id="garajimDevPinArea">
           <label for="garajimDevPin" style="display:block;font-size:12px;color:#cbd5e1;margin-bottom:7px">Kişisel PIN (6–12 rakam)</label>
           <input id="garajimDevPin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" style="width:100%;padding:14px;border-radius:12px;background:#080a0e;color:#fff;border:1px solid #374151;font-size:20px;letter-spacing:.25em" />
+          <button id="garajimDevBiometricBtn" type="button" class="hidden" style="width:100%;padding:12px;border-radius:12px;margin-top:10px;border:1px solid rgba(103,232,249,.25);background:#10242b;color:#a5f3fc;font-weight:700"><span aria-hidden="true">◎</span> Parmak iziyle aç</button>
           <div id="garajimDevConfirmWrap" class="hidden" style="margin-top:12px"><label for="garajimDevConfirm" style="display:block;font-size:12px;color:#cbd5e1;margin-bottom:7px">PIN'i tekrar gir</label><input id="garajimDevConfirm" type="password" inputmode="numeric" autocomplete="off" maxlength="12" style="width:100%;padding:14px;border-radius:12px;background:#080a0e;color:#fff;border:1px solid #374151;font-size:20px;letter-spacing:.25em" /></div>
           <button id="garajimDevVerify" type="button" style="width:100%;padding:14px;border-radius:13px;margin-top:14px;background:#dc2626;color:white;font-weight:800">Doğrula</button>
         </div>
@@ -71,6 +72,7 @@
             <button data-dev-action="export" style="padding:12px;border-radius:12px;background:#222832;color:#e2e8f0">Tanılama raporu</button>
             <button data-dev-action="device-test" style="grid-column:1 / -1;padding:12px;border-radius:12px;background:#142a32;color:#a5f3fc;border:1px solid rgba(103,232,249,.2)">Telefon–saat tanılama testi</button>
             <button data-dev-action="pin-change-toggle" style="grid-column:1 / -1;padding:12px;border-radius:12px;background:#222832;color:#e2e8f0">Kişisel PIN'i değiştir</button>
+            <button data-dev-action="biometric" style="grid-column:1 / -1;padding:12px;border-radius:12px;background:#10242b;color:#a5f3fc;border:1px solid rgba(103,232,249,.2)">Biyometrik erişimi etkinleştir</button>
           </div>
           <pre id="garajimDevOutput" class="hidden" role="status" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;font:11px/1.55 ui-monospace,SFMono-Regular,monospace;background:#080a0e;border:1px solid #252b35;border-radius:12px;padding:12px;margin-top:12px;color:#cbd5e1"></pre>
           <div id="garajimDevChangePin" class="hidden" style="margin-top:12px;border:1px solid rgba(148,163,184,.2);border-radius:14px;padding:12px;background:#0b0e13">
@@ -118,7 +120,9 @@
     const waitMs = pinLockRemainingMs();
     setMessage(waitMs > 0 ? 'Çok fazla yanlış deneme. ' + Math.ceil(waitMs / 1000) + ' saniye sonra tekrar dene.' : (record.hash ? 'Geliştirici konsolunu açmak için kişisel PIN’ini gir.' : 'İlk kullanım: yalnızca bu cihazda saklanacak kişisel PIN’ini oluştur.'), waitMs > 0);
     overlay.classList.remove('hidden');
-    document.getElementById('garajimDevPin').focus();
+    syncBiometricActions();
+    if (record.hash && devBiometricAvailable() && devBiometricEnabled() && waitMs <= 0) requestDevBiometric();
+    else document.getElementById('garajimDevPin').focus();
   }
   function closeConsole() {
     const overlay = document.getElementById('garajimDevOverlay');
@@ -142,6 +146,60 @@
     const output = document.getElementById('garajimDevOutput');
     if (output) { output.classList.add('hidden'); output.textContent = ''; }
   }
+  let devBiometricEnablePending = false;
+  function devBiometricAvailable() {
+    const native = window.GarajimNative;
+    try { return !!(native && typeof native.isBiometricAvailable === 'function' && native.isBiometricAvailable()); } catch (e) { return false; }
+  }
+  function devBiometricEnabled() {
+    const native = window.GarajimNative;
+    try { return !!(native && typeof native.isBiometricEnabled === 'function' && native.isBiometricEnabled('developer-console')); } catch (e) { return false; }
+  }
+  function syncBiometricActions() {
+    const gateButton = document.getElementById('garajimDevBiometricBtn');
+    const gateReady = !!getPinRecord().hash && devBiometricAvailable() && devBiometricEnabled();
+    if (gateButton) gateButton.classList.toggle('hidden', !gateReady);
+    if (gateButton && gateReady && !gateButton.dataset.bound) { gateButton.dataset.bound = 'true'; gateButton.addEventListener('click', requestDevBiometric); }
+    const panelButton = document.querySelector('[data-dev-action="biometric"]');
+    if (panelButton) {
+      panelButton.classList.toggle('hidden', !devBiometricAvailable());
+      panelButton.textContent = devBiometricEnabled() ? 'Biyometrik erişimi kapat' : 'Biyometrik erişimi etkinleştir';
+    }
+  }
+  function requestDevBiometric() {
+    const native = window.GarajimNative;
+    if (!getPinRecord().hash) { setMessage('Önce geliştirici PIN’ini oluştur.', true); return; }
+    if (!devBiometricAvailable() || !native || typeof native.authenticateBiometric !== 'function') { setMessage('Bu cihazda kullanılabilir güçlü biyometri bulunamadı; PIN ile devam et.', true); return; }
+    native.authenticateBiometric('developer-console', false);
+    setMessage('Android sistem biyometrisi bekleniyor. İptal edersen PIN ile devam edebilirsin.', false);
+  }
+  function unlockConsoleWithBiometric() {
+    if (!getPinRecord().hash) { setMessage('Biyometrik erişim için önce PIN oluşturulmalı.', true); return; }
+    unlocked = true;
+    const area = document.getElementById('garajimDevPinArea');
+    const panel = document.getElementById('garajimDevPanel');
+    if (area) area.style.display = 'none';
+    if (panel) { panel.classList.remove('hidden'); panel.style.display = ''; }
+    setMessage('Biyometrik doğrulama başarılı. Konsol 5 dakika sonra otomatik kilitlenir.', false);
+    if (lockTimer) clearTimeout(lockTimer);
+    lockTimer = setTimeout(lockConsole, 5 * 60 * 1000);
+    syncBiometricActions();
+  }
+  window.garajimBiometricResult = function (purpose, success, message) {
+    if (purpose === 'app-lock') {
+      if (typeof window.garajimHandleAppBiometricResult === 'function') window.garajimHandleAppBiometricResult(!!success, message || '');
+      return;
+    }
+    if (purpose !== 'developer-console') return;
+    if (devBiometricEnablePending) {
+      devBiometricEnablePending = false;
+      syncBiometricActions();
+      setMessage(success ? 'Developer Console için biyometrik erişim etkinleştirildi.' : (message || 'Biyometrik erişim etkinleştirilemedi; PIN ile devam et.'), !success);
+      return;
+    }
+    if (success) unlockConsoleWithBiometric();
+    else setMessage('Biyometrik doğrulama tamamlanmadı. PIN ile devam edebilirsin.', true);
+  };
   function pinLockRemainingMs() {
     return Math.max(0, Number(localStorage.getItem(PREF_LOCK_UNTIL) || 0) - Date.now());
   }
@@ -331,6 +389,18 @@
     } else if (action === 'pin-change-toggle') {
       const panel = document.getElementById('garajimDevChangePin');
       if (panel) { panel.classList.toggle('hidden'); if (!panel.classList.contains('hidden')) document.getElementById('garajimDevCurrentPin').focus(); }
+    } else if (action === 'biometric') {
+      const native = window.GarajimNative;
+      if (!devBiometricAvailable() || !native) { setMessage('Bu cihazda kullanılabilir güçlü biyometri bulunamadı.', true); return; }
+      if (devBiometricEnabled()) {
+        native.disableBiometric('developer-console');
+        syncBiometricActions();
+        setMessage('Developer Console biyometrisi kapatıldı. PIN ile giriş çalışmaya devam eder.', false);
+      } else {
+        devBiometricEnablePending = true;
+        setMessage('Biyometrik erişimi açmak için Android sistem doğrulamasını tamamla.', false);
+        native.authenticateBiometric('developer-console', true);
+      }
     } else if (action === 'export') {
       collectDiagnostics().then(info => {
         if (!unlocked) return;
