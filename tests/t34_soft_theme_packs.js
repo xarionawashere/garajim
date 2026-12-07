@@ -39,7 +39,7 @@ ok(added.every(id => new RegExp(`case \\"${id}\\"`).test(wear)), '12 yeni tema W
 ok(html.includes("typeof N.pushWearTheme === 'function'") && html.includes('N.pushWearTheme(p.id, themePref())'), 'tema seçimi telefondan Wear Data Layer köprüsüne gönderiliyor');
 ok(wear.includes('applyPhoneTheme(map.getString("pack", "dark-red")') && wear.includes('PATH_THEME'), 'saat tema paketini telefonun tema mesajından uyguluyor');
 ok(wear.includes('b.setTextColor(contrastText(themeAccent))') && wear.includes('private int contrastText(int color)'), 'saatin ana düğmesi vurgu rengine göre okunabilir metin rengi seçiyor');
-ok(pkg.version === '1.4.8' && /versionCode\s+1004008/.test(gradle) && /versionName\s+"1\.4\.7"/.test(gradle), 'web ve Wear OS sürümleri 1.4.8 olarak hizalı');
+ok(pkg.version === '1.4.8' && /versionCode\s+1004008/.test(gradle) && /versionName\s+"1\\.4\\.8"/.test(gradle), 'web ve Wear OS sürümleri 1.4.8 olarak hizalı');
 
 let missingFields = [], poorContrast = [];
 for (const id of ids) {
