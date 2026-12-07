@@ -16,5 +16,5 @@ ok(/setTimeout\(lockConsole, 5 \* 60 \* 1000\)/.test(js) && /garajimLockDevelope
 ok(/garajimTestAchievementCelebration/.test(js) && /localStorage\.setItem\('garaj_pack'/.test(js), 'konsolda deneysel tema ve rozet test eylemleri var');
 ok(/ownerConsoleTapCount >= 7/.test(wear) && /showOwnerConsolePinGate\(\)/.test(wear), 'Wear OS konsolu gizli 7 dokunuşla açılıyor');
 ok(/ownerPinHash\(String salt, String pin\)/.test(wear) && /MessageDigest\.isEqual/.test(wear), 'Wear OS PIN hash doğrulaması ve sabit süreli karşılaştırma kullanıyor');
-ok(/garajim_owner_console/.test(wear) && /showOwnerConsolePanel\(\)/.test(wear), 'Wear OS PIN'i yerel saklanıyor ve sahip paneli açılıyor');
+ok(/garajim_owner_console/.test(wear) && /showOwnerConsolePanel\(\)/.test(wear), "Wear OS PIN'i yerel saklanıyor ve sahip paneli açılıyor");
 ok(!/master.?password|backdoor|remote.?unlock/i.test(js + wear), 'uzaktan açılan gizli arka kapı veya sabit ana parola yok');
