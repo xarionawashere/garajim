@@ -415,10 +415,10 @@ public class WearMainActivity extends Activity implements DataClient.OnDataChang
 
     private int ownerConsoleBatteryPercent() {
         try {
-            android.content.Intent battery = registerReceiver(null, new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            android.content.Intent battery = registerReceiver(null, new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
             if (battery == null) return -1;
-            int level = battery.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
-            int scale = battery.getIntExtra(BatteryManager.EXTRA_SCALE, -1);
+            int level = battery.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1);
+            int scale = battery.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1);
             return level >= 0 && scale > 0 ? Math.round(level * 100f / scale) : -1;
         } catch (Exception e) { return -1; }
     }
