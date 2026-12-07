@@ -19,4 +19,9 @@ ok(/ownerPinHash\(String salt, String pin\)/.test(wear) && /MessageDigest\.isEqu
 ok(/garajim_owner_console/.test(wear) && /showOwnerConsolePanel\(\)/.test(wear), "Wear OS PIN'i yerel saklanıyor ve sahip paneli açılıyor");
 ok(/data-dev-action="achievement-lab"/.test(js) && /window\.garajimOpenAchievementTestMenu/.test(js), "rozet ve DNA laboratuvarı Developer Console içinden açılıyor");
 ok(/window\.garajimDeveloperConsoleIsUnlocked\s*=\s*\(\)\s*=>\s*unlocked/.test(js) && /garajimCloseAchievementTestMenu/.test(js), "laboratuvar PIN oturumuna bağlı ve kilitlenince kapanıyor");
+ok(/achievementModal \.ach-topbar h3\[aria-label="Rozetlerim"\]/.test(js), 'Rozetlerim başlığı aynı gizli giriş hareketini kullanıyor');
+ok(/PREF_FAILURES/.test(js) && /PREF_LOCK_UNTIL/.test(js) && /Math\.pow\(2, failures - 3\)/.test(js) && /ownerConsoleRegisterPinFailure/.test(wear), 'telefon ve saatte artan süreli PIN deneme kilidi var');
+ok(/async function changeOwnerPin/.test(js) && /garajimDevCurrentPin/.test(js) && /showOwnerConsoleChangePinGate/.test(wear), 'PIN değiştirme öncesi mevcut PIN doğrulanıyor');
+ok(/async function collectDiagnostics/.test(js) && /device-test/.test(js) && /runOwnerConsoleLinkTest/.test(wear), 'canlı tanılama ve telefon-saat bağlantı testi mevcut');
+ok(/gpsCoordinatesIncluded: false/.test(js) && /localStorageValuesIncluded: false/.test(js) && /pinMaterialIncluded: false/.test(js), 'tanılama raporu koordinatları, depolama verilerini ve PIN materyalini dışlamayı bildiriyor');
 ok(!/master.?password|backdoor|remote.?unlock/i.test(js + wear), 'uzaktan açılan gizli arka kapı veya sabit ana parola yok');

@@ -7,8 +7,9 @@ const dev = fs.readFileSync(path.join(root, 'src', 'js', 'developer-console.js')
 const ok = (condition, message) => { console.log((condition ? 'PASS ' : 'FAIL ') + message); if (!condition) process.exitCode = 1; };
 
 ok(/id="achievementTestModal"[^>]*class="[^"]*hidden/.test(html), 'rozet ve DNA laboratuvari baslangicta kapali');
-ok(/Rozetlerim<\/h3>/.test(html) && !/onclick="achievementHiddenTestTap\(event\)"/.test(html), 'Rozetlerim basligindan bagimsiz gizli giris kaldirildi');
-ok(!/achievementHiddenTestTapCount|function achievementHiddenTestTap/.test(html), 'rozet basligina bagli 7 dokunuslu ikinci giris kaldirildi');
+ok(/Rozetlerim<\/h3>/.test(html) && !/onclick="achievementHiddenTestTap\(event\)"/.test(html), 'Rozetlerim başlığı ikinci bir test menüsü açmıyor');
+ok(/achievementModal \.ach-topbar h3\[aria-label="Rozetlerim"\]/.test(dev) && /REQUIRED_TAPS = 7/.test(dev), 'Rozetlerim başlığındaki 7 dokunuş aynı Developer Console PIN kapısına gidiyor');
+ok(!/achievementHiddenTestTapCount|function achievementHiddenTestTap/.test(html), 'ayrı rozet test menüsü giriş işlevi bulunmuyor');
 ok(/function achievementOpenTestMenu\(\)\{[\s\S]{0,650}garajimDeveloperConsoleIsUnlocked/.test(html), 'laboratuvar acilisi Developer Console PIN oturumunu dogruluyor');
 ok(/function achievementRunCelebrationTest\(target\)\{[\s\S]{0,650}garajimDeveloperConsoleIsUnlocked/.test(html), 'kutlama testi dogrudan cagrildiginda da PIN oturumu araniyor');
 ok(/window\.garajimOpenAchievementTestMenu=achievementOpenTestMenu/.test(html) && /window\.garajimCloseAchievementTestMenu=achievementCloseTestMenu/.test(html), 'laboratuvar mevcut test yardimcilarini koruyor');

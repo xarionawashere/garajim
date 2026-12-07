@@ -442,6 +442,17 @@ function themePref() { return localStorage.getItem('garaj_theme') || 'dark'; }
     }).join('');
   }
 
+  let appPinBiometricEnablePending = false;
+  function appNativeBridge() { return window.GarajimNative || null; }
+  function appBiometricAvailable() {
+    const N = appNativeBridge();
+    try { return !!(N && typeof N.isBiometricAvailable === 'function' && N.isBiometricAvailable()); } catch (e) { return false; }
+  }
+  function appBiometricEnabled() {
+    const N = appNativeBridge();
+    try { return !!(N && typeof N.isBiometricEnabled === 'function' && N.isBiometricEnabled('app-lock')); } catch (e) { return false; }
+  }
+
   function updateLockUI() {
     const t = {
       unlock: ['Garajım kilitli', 'PIN’ini gir'],
@@ -457,9 +468,26 @@ function themePref() { return localStorage.getItem('garaj_theme') || 'dark'; }
     document.querySelectorAll('#pinDots .pin-dot').forEach((d, i) => d.classList.toggle('on', i < pinBuf.length));
     document.getElementById('lockCancel').classList.toggle('hidden', pinMode === 'unlock');
     document.getElementById('lockForgot').classList.toggle('hidden', pinMode !== 'unlock');
+    const biometricButton = document.getElementById('lockBiometric');
+    if (biometricButton) biometricButton.classList.toggle('hidden', !(hasPin() && appBiometricEnabled() && appBiometricAvailable() && ['unlock', 'verifyChange', 'verifyRemove'].includes(pinMode)));
   }
 
-  function showLock(mode) { pinMode = mode; pinBuf = ''; pinTmp = ''; pinErr = ''; updateLockUI(); document.getElementById('lockScreen').classList.remove('hidden'); }
+  function showLock(mode) {
+    pinMode = mode;
+    pinBuf = '';
+    pinTmp = '';
+    pinErr = '';
+    updateLockUI();
+    document.getElementById('lockScreen').classList.remove('hidden');
+    const biometricModes = ['unlock', 'verifyChange', 'verifyRemove'];
+    if (hasPin() && appBiometricEnabled() && appBiometricAvailable() && biometricModes.includes(mode)) {
+      setTimeout(() => {
+        if (lockVisible() && pinMode === mode && pinBuf.length === 0 && appBiometricEnabled() && appBiometricAvailable()) {
+          startPinBiometric();
+        }
+      }, 180);
+    }
+  }
   function hideLock() { document.getElementById('lockScreen').classList.add('hidden'); pinBuf = ''; setTimeout(discoveryMaybeBoot, 350); }
   const lockVisible = () => !document.getElementById('lockScreen').classList.contains('hidden');
 
@@ -504,17 +532,68 @@ function themePref() { return localStorage.getItem('garaj_theme') || 'dark'; }
     pinFails = 0;
     if (pinMode === 'unlock') hideLock();
     else if (pinMode === 'verifyChange') { pinMode = 'new'; updateLockUI(); }
-    else if (pinMode === 'verifyRemove') { localStorage.removeItem(PIN_KEY); hideLock(); updatePinUI(); toast('PIN kaldırıldı'); }
+    else if (pinMode === 'verifyRemove') { localStorage.removeItem(PIN_KEY); const N = appNativeBridge(); try { if (N && typeof N.disableBiometric === 'function') N.disableBiometric('app-lock'); } catch (e) {} hideLock(); updatePinUI(); toast('PIN kaldırıldı'); }
   }
 
   function updatePinUI() {
     const on = hasPin();
-    document.getElementById('pinStatus').textContent = on ? 'PIN açık' : 'PIN kapalı';
+    const biometricOn = on && appBiometricEnabled();
+    document.getElementById('pinStatus').textContent = on ? ('PIN açık' + (biometricOn ? ' · biyometri açık' : '')) : 'PIN kapalı';
     const cls = 'flex-1 seg';
+    const biometricButton = on && appBiometricAvailable()
+      ? `<button class="${cls}" onclick="togglePinBiometric()">${biometricOn ? 'Parmak izini kapat' : 'Parmak izini etkinleştir'}</button>`
+      : '';
     document.getElementById('pinBtns').innerHTML = on
-      ? `<button class="${cls}" onclick="startPin('verifyChange')">PIN’i Değiştir</button><button class="${cls}" onclick="startPin('verifyRemove')">Kaldır</button>`
+      ? `<button class="${cls}" onclick="startPin('verifyChange')">PIN’i Değiştir</button><button class="${cls}" onclick="startPin('verifyRemove')">Kaldır</button>${biometricButton}`
       : `<button class="${cls}" onclick="startPin('new')">PIN Ayarla</button>`;
+    const note = document.getElementById('pinBiometricNote');
+    if (note) note.textContent = on && appBiometricAvailable()
+      ? (biometricOn ? 'Bu cihazda sistem biyometrisi açık. PIN her zaman yedek giriş olarak kalır.' : 'İstersen Android sistem biyometrisini PIN’e ek bir giriş yöntemi olarak etkinleştir.')
+      : 'Biyometrik giriş yalnızca desteklenen Android cihazlarda ve kayıtlı parmak izi/güçlü biyometri varsa görünür.';
+    updateLockUI();
   }
+  function togglePinBiometric() {
+    const N = appNativeBridge();
+    const request = window.garajimRequestBiometric;
+    if (!hasPin() || !N || typeof request !== 'function') { toast('Biyometrik giriş bu cihazda kullanılamıyor'); return; }
+    if (appBiometricEnabled()) {
+      try { N.disableBiometric('app-lock'); updatePinUI(); toast('Biyometrik giriş kapatıldı; PIN çalışmaya devam ediyor'); }
+      catch (e) { toast('Biyometrik giriş kapatılamadı'); }
+      return;
+    }
+    appPinBiometricEnablePending = true;
+    if (!request('app-lock', true)) {
+      appPinBiometricEnablePending = false;
+      toast('Biyometrik doğrulama başlatılamadı; uygulama PIN’iyle devam et');
+    }
+  }
+  function startPinBiometric() {
+    const request = window.garajimRequestBiometric;
+    if (!hasPin() || !appBiometricEnabled() || typeof request !== 'function') {
+      lockError('Biyometri kullanılamıyor, PIN ile devam et'); return;
+    }
+    if (!request('app-lock', false)) lockError('Biyometri başlatılamadı, PIN ile devam et');
+  }
+  function handleAppBiometricResult(success, message) {
+    if (appPinBiometricEnablePending) {
+      appPinBiometricEnablePending = false;
+      updatePinUI();
+      if (success) toast('Parmak iziyle PIN girişi etkinleştirildi');
+      else toast(message || 'Biyometrik giriş etkinleştirilemedi');
+      return;
+    }
+    if (!success) { if (lockVisible()) lockError('Biyometri tamamlanmadı · PIN ile devam et'); return; }
+    if (!hasPin()) { lockError('Önce uygulama PIN’ini ayarla'); return; }
+    if (pinMode === 'unlock') hideLock();
+    else if (pinMode === 'verifyChange') { pinBuf = ''; pinTmp = ''; pinMode = 'new'; updateLockUI(); }
+    else if (pinMode === 'verifyRemove') {
+      localStorage.removeItem(PIN_KEY);
+      const N = appNativeBridge();
+      try { if (N && typeof N.disableBiometric === 'function') N.disableBiometric('app-lock'); } catch (e) {}
+      hideLock(); updatePinUI(); toast('PIN kaldırıldı');
+    }
+  }
+  window.garajimHandleAppBiometricResult = handleAppBiometricResult;
   function startPin(mode) { closeSettings(); showLock(mode); }
   function forgotPin() {
     alert('PIN’i kurtarmanın yolu yok, çünkü PIN bu cihazda saklanıyor.\n\nÇözüm: tarayıcı ayarlarından bu sitenin verilerini silmek PIN’i sıfırlar ama araç kayıtlarını da siler. Bu yüzden Ayarlar > Yedekle ile düzenli yedek almanı öneririm.');

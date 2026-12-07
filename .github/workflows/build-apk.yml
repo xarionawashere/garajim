@@ -49,6 +49,13 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+          # Native Android biometric prompt used by app PIN and the owner Developer Console.
+          cat >> android/app/build.gradle <<'GRADLE'
+
+          dependencies {
+              implementation 'androidx.biometric:biometric:1.1.0'
+          }
+          GRADLE
 
       - name: Native widget ve hatirlaticilari ekle
         run: |

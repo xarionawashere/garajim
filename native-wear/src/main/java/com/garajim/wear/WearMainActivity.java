@@ -136,6 +136,7 @@ public class WearMainActivity extends Activity implements DataClient.OnDataChang
     private double summaryDistM = 0, summaryAvgKmh = 0, summaryMaxKmh = 0;
     private int summaryElapsedSec = 0;
     private AlertDialog summaryDialog;
+    private AlertDialog ownerConsoleGateDialog;
     private final List<VehicleOption> vehicles = new ArrayList<>();
     private final ArrayDeque<JSONObject> achievementCelebrationQueue = new ArrayDeque<>();
     private FrameLayout achievementOverlay;
@@ -282,20 +283,51 @@ public class WearMainActivity extends Activity implements DataClient.OnDataChang
         }
     }
 
+    private long ownerConsoleLockRemainingMs() {
+        return Math.max(0L, ownerConsolePrefs().getLong("pin_lock_until", 0L) - System.currentTimeMillis());
+    }
+
+    private long ownerConsoleRegisterPinFailure() {
+        int failures = Math.min(20, ownerConsolePrefs().getInt("pin_failures", 0) + 1);
+        long delay = failures >= 3 ? Math.min(900000L, 15000L * (1L << Math.min(6, failures - 3))) : 0L;
+        ownerConsolePrefs().edit().putInt("pin_failures", failures)
+            .putLong("pin_lock_until", delay > 0 ? System.currentTimeMillis() + delay : 0L).apply();
+        return delay;
+    }
+
+    private void ownerConsoleClearPinFailures() {
+        ownerConsolePrefs().edit().remove("pin_failures").remove("pin_lock_until").apply();
+    }
+
+    private boolean ownerConsoleBiometricAvailable() {
+        if (Build.VERSION.SDK_INT < 28 || !getPackageManager().hasSystemFeature("android.hardware.fingerprint")) return false;
+        try {
+            android.hardware.fingerprint.FingerprintManager fingerprint = (android.hardware.fingerprint.FingerprintManager) getSystemService(FINGERPRINT_SERVICE);
+            return fingerprint != null && fingerprint.isHardwareDetected() && fingerprint.hasEnrolledFingerprints();
+        } catch (Exception e) { return false; }
+    }
+
     private void showOwnerConsolePinGate() {
+        long waitMs = ownerConsoleLockRemainingMs();
+        if (waitMs > 0) {
+            new AlertDialog.Builder(this).setTitle("Geçici güvenlik kilidi")
+                .setMessage("Çok fazla yanlış PIN denemesi. " + ((waitMs + 999L) / 1000L) + " saniye sonra tekrar dene.")
+                .setPositiveButton("Tamam", null).show();
+            return;
+        }
         String savedHash = ownerConsolePrefs().getString("pin_hash", "");
         EditText pin = new EditText(this);
         pin.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         pin.setSingleLine(true);
         pin.setHint("6–12 haneli PIN");
-        new AlertDialog.Builder(this)
+        ownerConsoleGateDialog = new AlertDialog.Builder(this)
             .setTitle(savedHash.isEmpty() ? "Sahip PIN'i oluştur" : "Developer Console")
             .setMessage(savedHash.isEmpty()
                 ? "İlk kullanımda bu saate özel bir PIN oluştur. Telefonla aynı PIN'i kullanabilirsin; PIN cihazlar arasında gönderilmez."
-                : "Gizli konsolu açmak için kişisel PIN'ini gir.")
+                : "Gizli konsolu açmak için kişisel PIN'ini gir. Destekleniyorsa parmak izi de kullanılabilir.")
             .setView(pin)
             .setNegativeButton("İptal", null)
-            .setPositiveButton(savedHash.isEmpty() ? "Devam" : "Aç", (dialog, which) -> {
+            .setPositiveButton(savedHash.isEmpty() ? "Devam" : "PIN ile aç", (dialog, which) -> {
                 String value = pin.getText().toString();
                 if (!value.matches("\\d{6,12}")) {
                     Toast.makeText(this, "PIN 6–12 rakam olmalı", Toast.LENGTH_SHORT).show();
@@ -310,16 +342,65 @@ public class WearMainActivity extends Activity implements DataClient.OnDataChang
                     byte[] expected = savedHash.getBytes(StandardCharsets.UTF_8);
                     byte[] actual = ownerPinHash(salt, value).getBytes(StandardCharsets.UTF_8);
                     if (!MessageDigest.isEqual(expected, actual)) {
-                        Toast.makeText(this, "PIN yanlış", Toast.LENGTH_SHORT).show();
+                        long delay = ownerConsoleRegisterPinFailure();
+                        String message = delay > 0 ? "PIN yanlış · " + ((delay + 999L) / 1000L) + " sn güvenlik kilidi" : "PIN yanlış";
+                        Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
                         return;
                     }
+                    ownerConsoleClearPinFailures();
                     showOwnerConsolePanel();
                 } catch (Exception e) {
                     Toast.makeText(this, "PIN doğrulanamadı", Toast.LENGTH_SHORT).show();
                 }
-            }).show();
+            }).create();
+        ownerConsoleGateDialog.show();
+        if (!savedHash.isEmpty() && ownerConsoleBiometricAvailable()
+                && ownerConsolePrefs().getBoolean("biometric_enabled", false)) {
+            mainHandler.postDelayed(() -> showOwnerConsoleBiometricPrompt(false), 250L);
+        }
     }
 
+    private void showOwnerConsoleBiometricPrompt(boolean enableOnSuccess) {
+        if (!ownerConsoleBiometricAvailable()) {
+            Toast.makeText(this, "Bu saatte kayıtlı parmak izi sensörü bulunamadı; PIN ile devam et", Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (Build.VERSION.SDK_INT < 28) {
+            Toast.makeText(this, "Bu Android sürümünde biyometrik pencere kullanılamıyor; PIN ile devam et", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            java.util.concurrent.Executor executor = command -> mainHandler.post(command);
+            android.hardware.biometrics.BiometricPrompt prompt = new android.hardware.biometrics.BiometricPrompt.Builder(this)
+                .setTitle("Garajım · Developer Console")
+                .setSubtitle("Parmak izini doğrula")
+                .setDescription("PIN bu saatte yedek giriş olarak kalır.")
+                .setNegativeButton("PIN kullan", executor, (dialog, which) -> { })
+                .build();
+            prompt.authenticate(new android.os.CancellationSignal(), executor, new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
+                @Override public void onAuthenticationSucceeded(android.hardware.biometrics.BiometricPrompt.AuthenticationResult result) {
+                    super.onAuthenticationSucceeded(result);
+                    if (enableOnSuccess) ownerConsolePrefs().edit().putBoolean("biometric_enabled", true).apply();
+                    runOnUiThread(() -> {
+                        if (ownerConsoleGateDialog != null && ownerConsoleGateDialog.isShowing()) ownerConsoleGateDialog.dismiss();
+                        ownerConsoleGateDialog = null;
+                        Toast.makeText(WearMainActivity.this, enableOnSuccess ? "Parmak iziyle giriş etkinleştirildi" : "Parmak izi doğrulandı", Toast.LENGTH_SHORT).show();
+                        showOwnerConsolePanel();
+                    });
+                }
+                @Override public void onAuthenticationFailed() {
+                    super.onAuthenticationFailed();
+                    // The Android system prompt remains open for another attempt.
+                }
+                @Override public void onAuthenticationError(int errorCode, CharSequence errString) {
+                    super.onAuthenticationError(errorCode, errString);
+                    runOnUiThread(() -> Toast.makeText(WearMainActivity.this, "Biyometri tamamlanmadı; PIN ile devam edebilirsin", Toast.LENGTH_SHORT).show());
+                }
+            });
+        } catch (Exception e) {
+            Toast.makeText(this, "Biyometrik doğrulama başlatılamadı; PIN ile devam et", Toast.LENGTH_SHORT).show();
+        }
+    }
     private void showOwnerConsolePinConfirm(String firstPin) {
         EditText confirm = new EditText(this);
         confirm.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
@@ -341,6 +422,7 @@ public class WearMainActivity extends Activity implements DataClient.OnDataChang
                         .putString("pin_salt", salt)
                         .putString("pin_hash", ownerPinHash(salt, firstPin))
                         .apply();
+                    ownerConsoleClearPinFailures();
                     showOwnerConsolePanel();
                 } catch (Exception e) {
                     Toast.makeText(this, "PIN kaydedilemedi", Toast.LENGTH_SHORT).show();
@@ -349,16 +431,22 @@ public class WearMainActivity extends Activity implements DataClient.OnDataChang
     }
 
     private void showOwnerConsolePanel() {
-        String[] actions = {"Sistem durumu", "Titreşim testi", "Telefon bağlantısını yenile", "Kapat"};
+        boolean biometricAvailable = ownerConsoleBiometricAvailable();
+        boolean biometricEnabled = ownerConsolePrefs().getBoolean("biometric_enabled", false);
+        String biometricAction = biometricAvailable ? (biometricEnabled ? "Parmak iziyle erişimi kapat" : "Parmak iziyle erişimi etkinleştir") : "Parmak izi sensörü yok";
+        String[] actions = {"Canlı sistem durumu", "Titreşim testi", "Telefon–saat bağlantı testi", biometricAction, "PIN'i değiştir", "Kapat"};
         new AlertDialog.Builder(this)
             .setTitle("Garajım · Owner Console")
             .setItems(actions, (dialog, which) -> {
                 if (which == 0) {
-                    String info = "Cihaz: Wear OS\\nTelefon bağlantısı: " + (phoneConnected ? "bağlı" : "bağlı değil")
-                        + "\\nSürüş: " + (running ? (paused ? "duraklatıldı" : "aktif") : "boşta")
-                        + "\\nGPS: " + (gpsReady ? "hazır" : "bekleniyor")
-                        + "\\nAraç: " + (selectedPlate.isEmpty() ? "seçilmedi" : selectedPlate);
-                    new AlertDialog.Builder(this).setTitle("Tanılama").setMessage(info).setPositiveButton("Tamam", null).show();
+                    String info = "Cihaz: Wear OS\nTelefon bağlantısı: " + (phoneConnected ? "bağlı" : "bağlı değil")
+                        + "\nSürüş: " + (running ? (paused ? "duraklatıldı" : "aktif") : "boşta")
+                        + "\nGPS: " + (gpsReady ? "hazır" : "bekleniyor")
+                        + "\nAraç: " + (selectedPlate.isEmpty() ? "seçilmedi" : selectedPlate)
+                        + "\nAraç listesi: " + vehicles.size()
+                        + "\nSon telefon durumu: " + (lastStateAt > 0 ? ((System.currentTimeMillis() - lastStateAt) / 1000L) + " sn önce" : "henüz alınmadı")
+                        + "\nPil: " + ownerConsoleBatteryPercent() + "%";
+                    new AlertDialog.Builder(this).setTitle("Canlı sistem durumu").setMessage(info).setPositiveButton("Tamam", null).show();
                 } else if (which == 1) {
                     try {
                         if (Build.VERSION.SDK_INT >= 31) {
@@ -376,13 +464,100 @@ public class WearMainActivity extends Activity implements DataClient.OnDataChang
                         Toast.makeText(this, "Titreşim kullanılamıyor", Toast.LENGTH_SHORT).show();
                     }
                 } else if (which == 2) {
-                    refreshPhoneConnection();
-                    send("request_sync");
-                    Toast.makeText(this, "Bağlantı yenileme istendi", Toast.LENGTH_SHORT).show();
+                    runOwnerConsoleLinkTest();
+                } else if (which == 3) {
+                    if (!ownerConsoleBiometricAvailable()) {
+                        Toast.makeText(this, "Bu saatte kayıtlı parmak izi sensörü yok; PIN ile devam et", Toast.LENGTH_LONG).show();
+                        showOwnerConsolePanel();
+                    } else if (ownerConsolePrefs().getBoolean("biometric_enabled", false)) {
+                        ownerConsolePrefs().edit().putBoolean("biometric_enabled", false).apply();
+                        Toast.makeText(this, "Parmak iziyle erişim kapatıldı", Toast.LENGTH_SHORT).show();
+                        showOwnerConsolePanel();
+                    } else {
+                        showOwnerConsoleBiometricPrompt(true);
+                    }
+                } else if (which == 4) {
+                    showOwnerConsoleChangePinGate();
                 }
             }).show();
     }
 
+    private int ownerConsoleBatteryPercent() {
+        try {
+            android.content.Intent battery = registerReceiver(null, new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+            if (battery == null) return -1;
+            int level = battery.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1);
+            int scale = battery.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1);
+            return level >= 0 && scale > 0 ? Math.round(level * 100f / scale) : -1;
+        } catch (Exception e) { return -1; }
+    }
+
+    private void runOwnerConsoleLinkTest() {
+        refreshPhoneConnection();
+        send("request_sync");
+        mainHandler.postDelayed(() -> {
+            refreshPhoneConnection();
+            String info = "Telefon bağlantısı: " + (phoneConnected ? "bağlı" : "bağlı değil")
+                + "\nSenkronizasyon isteği: gönderildi"
+                + "\nSon durum verisi: " + (lastStateAt > 0 ? ((System.currentTimeMillis() - lastStateAt) / 1000L) + " sn önce" : "henüz alınmadı")
+                + "\nAraç verisi: " + vehicles.size() + " araç"
+                + "\nNot: İstek göndermek, telefonun isteği işlediğine dair uçtan uca teslim onayı değildir.";
+            new AlertDialog.Builder(this).setTitle("Telefon–saat tanılama testi").setMessage(info).setPositiveButton("Tamam", null).show();
+        }, 1200L);
+    }
+
+    private void showOwnerConsoleChangePinGate() {
+        EditText current = new EditText(this);
+        current.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        current.setSingleLine(true);
+        current.setHint("Mevcut PIN");
+        new AlertDialog.Builder(this).setTitle("Mevcut PIN'i doğrula").setView(current)
+            .setNegativeButton("İptal", null)
+            .setPositiveButton("Doğrula", (dialog, which) -> {
+                if (ownerConsoleLockRemainingMs() > 0) { Toast.makeText(this, "Güvenlik kilidi sürüyor", Toast.LENGTH_SHORT).show(); return; }
+                String savedHash = ownerConsolePrefs().getString("pin_hash", "");
+                String salt = ownerConsolePrefs().getString("pin_salt", "");
+                try {
+                    byte[] expected = savedHash.getBytes(StandardCharsets.UTF_8);
+                    byte[] actual = ownerPinHash(salt, current.getText().toString()).getBytes(StandardCharsets.UTF_8);
+                    if (!current.getText().toString().matches("\\d{6,12}") || !MessageDigest.isEqual(expected, actual)) {
+                        long delay = ownerConsoleRegisterPinFailure();
+                        Toast.makeText(this, delay > 0 ? "PIN yanlış · " + ((delay + 999L) / 1000L) + " sn kilit" : "Mevcut PIN yanlış", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    ownerConsoleClearPinFailures();
+                    showOwnerConsoleNewPinDialog();
+                } catch (Exception e) { Toast.makeText(this, "PIN doğrulanamadı", Toast.LENGTH_SHORT).show(); }
+            }).show();
+    }
+
+    private void showOwnerConsoleNewPinDialog() {
+        EditText first = new EditText(this);
+        first.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        first.setSingleLine(true);
+        first.setHint("Yeni PIN · 6–12 rakam");
+        new AlertDialog.Builder(this).setTitle("Yeni PIN oluştur").setView(first)
+            .setNegativeButton("İptal", null)
+            .setPositiveButton("Devam", (dialog, which) -> {
+                String value = first.getText().toString();
+                if (!value.matches("\\d{6,12}")) { Toast.makeText(this, "PIN 6–12 rakam olmalı", Toast.LENGTH_SHORT).show(); return; }
+                EditText confirm = new EditText(this);
+                confirm.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+                confirm.setSingleLine(true);
+                confirm.setHint("Yeni PIN'i tekrar gir");
+                new AlertDialog.Builder(this).setTitle("Yeni PIN'i doğrula").setView(confirm)
+                    .setNegativeButton("İptal", null)
+                    .setPositiveButton("Kaydet", (d, w) -> {
+                        if (!value.equals(confirm.getText().toString())) { Toast.makeText(this, "PIN'ler eşleşmiyor", Toast.LENGTH_SHORT).show(); return; }
+                        String salt = UUID.randomUUID().toString();
+                        try {
+                            ownerConsolePrefs().edit().putString("pin_salt", salt).putString("pin_hash", ownerPinHash(salt, value)).apply();
+                            ownerConsoleClearPinFailures();
+                            Toast.makeText(this, "PIN değiştirildi", Toast.LENGTH_SHORT).show();
+                        } catch (Exception e) { Toast.makeText(this, "PIN değiştirilemedi", Toast.LENGTH_SHORT).show(); }
+                    }).show();
+            }).show();
+    }
     private void wirePress(View v, View.OnClickListener click) {
         if (v == null) return;
         v.setOnClickListener(view -> {
