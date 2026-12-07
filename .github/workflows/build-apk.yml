@@ -268,7 +268,8 @@ jobs:
           set -e
           cd android
           chmod +x gradlew
-          if [ "${{ steps.signing.outputs.build_type }}" = "release" ]; then
+          # Pull request APKs must be debug builds so the updater test menu is available.
+          if [ "${{ github.event_name }}" != "pull_request" ] && [ "${{ steps.signing.outputs.build_type }}" = "release" ]; then
             ./gradlew --no-daemon --stacktrace :app:assembleRelease :wear:assembleRelease
           else
             ./gradlew --no-daemon --stacktrace :app:assembleDebug :wear:assembleDebug
