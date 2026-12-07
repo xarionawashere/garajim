@@ -19,7 +19,7 @@ assert('Sürüm 1.4.8 güncelleme paketiyle hizalı', pkg.version === '1.4.8');
 assert('GitHub Releases latest uç noktası kullanılır', updater.includes('/releases/latest'));
 assert('Telefon APK dosya adı sürüm etiketinden türetilir', updater.includes('Garajim-Telefon-') && updater.includes("'.apk'"));
 assert('Yalnızca SHA-256 özeti sunan APK kabul edilir', updater.includes('parseAssetDigest') && updater.includes('sha256:([a-f0-9]{64})'));
-assert('İndirme URL alanı sabit GitHub deposuyla sınırlandırılır', updater.includes("parsed.hostname === 'github.com'") && updater.includes("'/ ' + REPO") === false);
+assert('İndirme URL alanı sabit GitHub deposuyla sınırlandırılır', updater.includes("parsed.hostname === 'github.com'") && updater.includes("parsed.pathname === '/' + REPO + '/releases/download/'"));
 assert('Sunucu notları HTML olarak enjekte edilmez', updater.includes("updateText('garajim-update-notes'") && !/innerHTML\s*=\s*[^;\n]*release\.(?:body|notes)/.test(updater));
 assert('Native köprü yeni güncelleme API yöntemlerini açar', bridge.includes('startUpdateDownload') && bridge.includes('getUpdateDownloadStatus') && bridge.includes('installDownloadedUpdate'));
 assert('Android indirme ve SHA-256 doğrulaması mevcut', manager.includes('DownloadManager') && manager.includes('calculateSha256(context, fileUri)') && manager.includes('MessageDigest.getInstance("SHA-256")'));
@@ -28,8 +28,8 @@ assert('GitHub Actions manifestine APK yükleme izni eklenir', workflow.includes
 assert('PR doğrulaması ve APK derleme iş akışı açık', workflow.includes('pull_request:') && workflow.includes('npm test') && workflow.includes(':app:assembleRelease'));
 assert('Telefon sürümünün güncellenmesi lock dosyasına da yazılır', JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8')).packages[''].version === pkg.version);
 const context = vm.createContext({
-  window: { GarajimNative: null },
-  document: { },
+  window: { GarajimNative: null, setTimeout() { return 1; } },
+  document: { readyState: 'complete' },
   localStorage: { getItem() { return null; }, setItem() {} },
   navigator: { onLine: true },
   URL, console, Date, String, Number, Array, RegExp, JSON, Math

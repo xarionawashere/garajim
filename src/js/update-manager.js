@@ -329,15 +329,24 @@
     } catch (error) {}
   }
 
-  if (!nativeApi()) return;
-  document.addEventListener('DOMContentLoaded', function () {
+  var initAttempts = 0;
+  function initUpdateManager() {
+    if (!nativeApi()) {
+      if (initAttempts++ < 10) window.setTimeout(initUpdateManager, 500);
+      return;
+    }
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    window.garajimCheckForUpdates = function () { return checkForUpdates(true); };
+    window.GarajimUpdateInternals = {
+      normaliseVersion: normaliseVersion, compareVersions: compareVersions,
+      validDownloadUrl: validDownloadUrl, parseAssetDigest: parseAssetDigest
+    };
     window.setTimeout(function () { checkForUpdates(false); }, 2600);
-  }, { once: true });
-  document.addEventListener('visibilitychange', onVisible);
-  window.addEventListener('focus', onVisible);
-  window.garajimCheckForUpdates = function () { return checkForUpdates(true); };
-  window.GarajimUpdateInternals = {
-    normaliseVersion: normaliseVersion, compareVersions: compareVersions,
-    validDownloadUrl: validDownloadUrl, parseAssetDigest: parseAssetDigest
-  };
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initUpdateManager, { once: true });
+  } else {
+    initUpdateManager();
+  }
 })();
