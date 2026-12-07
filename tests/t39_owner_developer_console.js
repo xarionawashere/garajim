@@ -10,7 +10,7 @@ const wearPath = path.join(root, 'native-wear', 'src', 'main', 'java', 'com', 'g
 const wear = fs.existsSync(wearPath) ? fs.readFileSync(wearPath, 'utf8') : '';
 ok(/id="garajimDeveloperTapTarget"/.test(html), 'telefon uygulamasında gizli sahip hareketi için başlık hedefi var');
 ok(/src\/js\/developer-console\.js/.test(html) && /REQUIRED_TAPS = 7/.test(js), 'telefon konsolu yüklü ve 7 dokunuşla açılıyor');
-ok(/garajim_owner_pin_hash_v1/.test(js) && /garajim_owner_pin_salt_v1/.test(js) && /crypto\.subtle\.digest\('SHA-256'/.test(js), 'telefon ve saat PIN türetmesi salt ve PBKDF2 kullanıyor');
+ok(/garajim_owner_pin_hash_v1/.test(js) && /garajim_owner_pin_salt_v1/.test(js) && /iterations: 120000/.test(js) && /PBKDF2WithHmacSHA256/.test(wear), 'telefon ve saat PIN türetmesi salt ve PBKDF2 kullanıyor');
 ok(/\^\\d\{6,12\}\$/.test(js) && /constantTimeEqual/.test(js), 'PIN uzunluğu sınırı ve sabit süreli karşılaştırma var');
 ok(/setTimeout\(lockConsole, 5 \* 60 \* 1000\)/.test(js) && /garajimLockDeveloperConsole/.test(js), 'telefon konsolu otomatik kilitlenebiliyor');
 ok(/garajimTestAchievementCelebration/.test(js) && /localStorage\.setItem\('garaj_pack'/.test(js), 'konsolda deneysel tema ve rozet test eylemleri var');
