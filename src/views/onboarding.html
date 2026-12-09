@@ -1,0 +1,35 @@
+<!-- ---------- GARJIM'I KESFET / SUNU DENE ---------- -->
+<div id="discoveryOverlay" class="fixed inset-0 z-[98] hidden discovery-backdrop flex items-center justify-center p-3 sm:p-5" aria-hidden="true">
+  <section id="discoveryDialog" class="discovery-dialog discovery-enter p-4 sm:p-5" role="dialog" aria-modal="true" aria-labelledby="discoveryTitle" aria-describedby="discoveryBody">
+    <div class="flex items-center justify-between gap-3 mb-3">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background:rgba(var(--accent-rgb),.15);color:var(--accent)"><i class="fa-solid fa-sparkles"></i></div>
+        <div class="min-w-0"><div id="discoveryTopLabel" class="text-[10px] font-extrabold uppercase tracking-[.16em] text-slate-300">GARAJIM'I KEŞFET</div><div id="discoveryStepLabel" class="text-[10px] text-slate-500 mt-0.5">Uygulamana hızlı tur</div></div>
+      </div>
+      <button type="button" id="discoverySkipBtn" onclick="discoverySkip()" class="discovery-secondary rounded-full px-3 py-2 text-xs font-bold shrink-0" aria-label="Tanıtımı atla">Atla <i class="fa-solid fa-forward-step ml-1"></i></button>
+    </div>
+    <div id="discoveryProgress" class="discovery-progress mb-4" aria-hidden="true"></div>
+    <div id="discoveryScene" class="discovery-scene mb-4" data-kind="garage" aria-hidden="true"><div class="discovery-orb"><i id="discoveryIcon" class="fa-solid fa-car-side"></i></div></div>
+    <div id="discoveryEyebrow" class="text-[10px] font-extrabold uppercase tracking-[.15em] mb-2" style="color:#67e8f9">GARAJINI TANI</div>
+    <h2 id="discoveryTitle" class="text-2xl sm:text-[28px] leading-tight font-extrabold tracking-tight">Garajım'a hoş geldin</h2>
+    <p id="discoveryBody" class="text-sm text-slate-300 leading-relaxed mt-3">Araçların ve sürüşlerin için tek bir merkez.</p>
+    <div id="discoveryPoints" class="discovery-points"></div>
+    <div class="flex items-center gap-2 mt-5">
+      <button id="discoveryBackBtn" type="button" onclick="discoveryPrevious()" class="discovery-secondary hidden rounded-2xl px-4 py-3 text-sm font-semibold"><i class="fa-solid fa-arrow-left mr-1.5"></i>Geri</button>
+      <button id="discoveryActionBtn" type="button" onclick="discoveryNext()" class="discovery-primary flex-1 rounded-2xl px-4 py-3.5 text-sm font-extrabold">Keşfetmeye başla <i class="fa-solid fa-arrow-right ml-1.5"></i></button>
+    </div>
+    <p id="discoveryFootnote" class="discovery-caption text-center mt-3">İstediğin an atlayabilir, tanıtımı ayarlardan tekrar açabilirsin.</p>
+  </section>
+</div>
+
+<!-- ==================== LOCK SCREEN ==================== -->
+<div id="lockScreen" class="lock-bg fixed inset-0 z-[100] hidden flex flex-col items-center justify-center px-8">
+  <div class="w-16 h-16 rounded-2xl bg-red-500/15 flex items-center justify-center mb-5"><i class="fa-solid fa-lock text-2xl text-red-400"></i></div>
+  <h2 id="lockTitle" class="text-xl font-bold"></h2>
+  <p id="lockMsg" class="text-sm text-slate-500 mt-1 h-5"></p>
+  <div id="pinDots" class="flex gap-4 my-7"></div>
+  <div id="pinPad" class="grid grid-cols-3 gap-4"></div>
+  <button id="lockBiometric" type="button" onclick="startPinBiometric()" class="hidden mt-4 rounded-xl border border-white/10 bg-white/5 px-5 py-3 text-sm text-slate-200"><i class="fa-solid fa-fingerprint mr-2"></i>Parmak iziyle aç</button>
+  <button id="lockCancel" onclick="hideLock()" class="mt-6 text-sm text-slate-400 hidden">Vazgeç</button>
+  <button id="lockForgot" onclick="forgotPin()" class="mt-6 text-xs text-slate-500">PIN’imi unuttum</button>
+</div>

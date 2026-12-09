@@ -1,0 +1,418 @@
+<!-- COMPOSE POST MODAL -->
+<div id="composeModal" class="fixed inset-0 z-[70] hidden modal-bg flex items-end sm:items-center justify-center">
+  <div class="bg-[#111] w-full sm:max-w-md sm:rounded-3xl rounded-t-3xl border border-white/10 p-5 slide-up max-h-[92vh] overflow-y-auto">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-lg font-bold">Yeni paylaşım</h3>
+      <button onclick="closeCompose()" class="w-9 h-9 rounded-full bg-white/5 flex items-center justify-center text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <textarea id="postText" rows="4" maxlength="500" placeholder="Ne düşünüyorsun? Yol, bakım, lastik, rota..." class="w-full rounded-2xl px-4 py-3 text-sm border border-white/10 resize-none mb-3"></textarea>
+    <div class="mb-3">
+      <label class="text-xs text-slate-400 mb-1.5 block">Araç etiketle (opsiyonel)</label>
+      <select id="postVehicle" class="w-full rounded-xl px-4 py-3 text-sm border border-white/10">
+        <option value="">Araç seçme</option>
+      </select>
+    </div>
+    <div class="mb-3">
+      <label class="text-xs text-slate-400 mb-1.5 block">Fotoğraf</label>
+      <div class="flex items-center gap-3">
+        <div id="postPhotoPreview" class="w-20 h-20 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center overflow-hidden">
+          <i class="fa-solid fa-image text-slate-600"></i>
+        </div>
+        <div class="flex-1 space-y-2">
+          <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-sm cursor-pointer">
+            <i class="fa-solid fa-camera text-accent"></i> Galeriden seç
+            <input type="file" accept="image/*" class="hidden" onchange="handlePostPhoto(event)">
+          </label>
+          <button type="button" onclick="useVehiclePhoto()" class="block text-xs text-accent font-semibold">Araç fotoğrafını kullan</button>
+        </div>
+      </div>
+      <input type="hidden" id="postPhotoData">
+    </div>
+    <div class="flex gap-3 mt-2">
+      <button onclick="closeCompose()" class="flex-1 py-3 rounded-2xl bg-white/5 text-slate-300 font-semibold">İptal</button>
+      <button onclick="publishPost()" class="flex-1 py-3 rounded-2xl btn-red text-white font-semibold">Paylaş</button>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL VIEW -->
+<div id="detailView" class="hidden fixed inset-0 z-50 bg-[#0a0a0a] overflow-y-auto">
+  <div class="sticky top-0 z-30 bg-[#0a0a0a]/95 backdrop-blur-xl border-b border-white/5 px-4 py-3 flex items-center gap-3">
+    <button onclick="closeDetail()" class="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-slate-300">
+      <i class="fa-solid fa-arrow-left"></i>
+    </button>
+    <div class="flex-1 min-w-0">
+      <h2 class="font-bold text-lg truncate" id="detailPlate">—</h2>
+      <p class="text-xs text-slate-500 truncate" id="detailBrandModel"></p>
+    </div>
+    <button onclick="generatePDF()" title="PDF Rapor" class="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-slate-300">
+      <i class="fa-solid fa-file-pdf"></i>
+    </button>
+    <button onclick="editCurrent()" class="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-slate-300">
+      <i class="fa-solid fa-pen"></i>
+    </button>
+  </div>
+  <div class="px-4 py-5 space-y-5 pb-32" id="detailContent"></div>
+</div>
+
+<!-- ADD/EDIT MODAL -->
+<div id="formModal" class="fixed inset-0 z-[60] hidden modal-bg flex items-end sm:items-center justify-center">
+  <div class="bg-[#111] w-full sm:max-w-lg sm:rounded-3xl rounded-t-3xl max-h-[92vh] overflow-y-auto border border-white/10 slide-up">
+    <div class="sticky top-0 bg-[#111]/95 backdrop-blur border-b border-white/5 px-5 py-4 flex items-center justify-between z-10">
+      <h2 class="text-lg font-bold" id="formTitle">Yeni Araç</h2>
+      <button onclick="closeFormModal()" class="w-9 h-9 rounded-full bg-white/5 flex items-center justify-center text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <form id="vehicleForm" class="p-5 space-y-4" onsubmit="saveVehicle(event)">
+      <input type="hidden" id="editId">
+      <div class="flex justify-center">
+        <div class="relative">
+          <div id="photoPreview" class="w-28 h-28 rounded-2xl photo-placeholder border border-white/10 flex items-center justify-center overflow-hidden">
+            <i class="fa-solid fa-camera text-3xl text-slate-600"></i>
+          </div>
+          <label class="absolute -bottom-2 -right-2 w-9 h-9 rounded-full btn-red flex items-center justify-center cursor-pointer">
+            <i class="fa-solid fa-plus text-white text-sm"></i>
+            <input type="file" accept="image/*" class="hidden" onchange="handlePhoto(event)">
+          </label>
+        </div>
+      </div>
+      <input type="hidden" id="photoData">
+      <div class="grid grid-cols-2 gap-3">
+        <div class="col-span-2">
+          <label class="text-xs font-medium text-slate-400 mb-1.5 block">Plaka *</label>
+          <input id="plate" required placeholder="34 ABC 123" class="w-full rounded-xl px-4 py-3 text-sm border border-white/10 focus:outline-none focus:ring-2 focus:ring-red-500/50 uppercase font-semibold">
+        </div>
+        <div>
+          <label class="text-xs font-medium text-slate-400 mb-1.5 block">Marka *</label>
+          <input id="brand" required placeholder="BMW" class="w-full rounded-xl px-4 py-3 text-sm border border-white/10 focus:outline-none focus:ring-2 focus:ring-red-500/50">
+        </div>
+        <div>
+          <label class="text-xs font-medium text-slate-400 mb-1.5 block">Model *</label>
+          <input id="model" required placeholder="M4" class="w-full rounded-xl px-4 py-3 text-sm border border-white/10 focus:outline-none focus:ring-2 focus:ring-red-500/50">
+        </div>
+        <div>
+          <label class="text-xs font-medium text-slate-400 mb-1.5 block">Yıl</label>
+          <input id="year" type="number" placeholder="2024" min="1950" max="2030" class="w-full rounded-xl px-4 py-3 text-sm border border-white/10 focus:outline-none focus:ring-2 focus:ring-red-500/50">
+        </div>
+        <div>
+          <label class="text-xs font-medium text-slate-400 mb-1.5 flex items-center justify-between">Kilometre<button type="button" onclick="odoScan('km')" class="text-[11px] text-accent font-semibold"><i class="fa-solid fa-camera mr-1"></i>Kadran</button></label>
+          <input id="km" type="number" placeholder="15000" class="w-full rounded-xl px-4 py-3 text-sm border border-white/10 focus:outline-none focus:ring-2 focus:ring-red-500/50">
+        </div>
+        <div>
+          <label class="text-xs font-medium text-slate-400 mb-1.5 block">Renk</label>
+          <input id="color" placeholder="Kırmızı" class="w-full rounded-xl px-4 py-3 text-sm border border-white/10 focus:outline-none focus:ring-2 focus:ring-red-500/50">
+        </div>
+        <div>
+          <label class="text-xs font-medium text-slate-400 mb-1.5 block">Yakıt (L/100km)</label>
+          <input id="fuel" type="number" step="0.1" placeholder="8.5" class="w-full rounded-xl px-4 py-3 text-sm border border-white/10 focus:outline-none focus:ring-2 focus:ring-red-500/50">
+        </div>
+        <div>
+          <label class="text-xs font-medium text-slate-400 mb-1.5 block">Araç Tipi</label>
+          <select id="type" class="w-full rounded-xl px-4 py-3 text-sm border border-white/10 focus:outline-none focus:ring-2 focus:ring-red-500/50">
+            <option value="car">Otomobil</option>
+            <option value="suv">SUV</option>
+            <option value="motorcycle">Motosiklet</option>
+            <option value="van">Ticari</option>
+            <option value="other">Diğer</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="border-t border-white/5 pt-4">
+        <p class="text-xs font-semibold text-red-400 mb-3 tracking-wider">BAKIM PLANI</p>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="text-xs text-slate-400 mb-1.5 block">Muayene</label><input id="muayene" type="date" class="w-full rounded-xl px-4 py-3 text-sm border border-white/10"></div>
+          <div><label class="text-xs text-slate-400 mb-1.5 block">Trafik Sigortası</label><input id="trafikSigorta" type="date" class="w-full rounded-xl px-4 py-3 text-sm border border-white/10"></div>
+          <div><label class="text-xs text-slate-400 mb-1.5 block">Kasko</label><input id="kasko" type="date" class="w-full rounded-xl px-4 py-3 text-sm border border-white/10"></div>
+          <div><label class="text-xs text-slate-400 mb-1.5 block">Son Bakım</label><input id="lastService" type="date" class="w-full rounded-xl px-4 py-3 text-sm border border-white/10"></div>
+          <div><label class="text-xs text-slate-400 mb-1.5 block">Sonraki Bakım (km)</label><input id="nextServiceKm" type="number" placeholder="30000" class="w-full rounded-xl px-4 py-3 text-sm border border-white/10"></div>
+          <div><label class="text-xs text-slate-400 mb-1.5 block">Bakım Aralığı (km)</label><input id="serviceInterval" type="number" placeholder="15000" class="w-full rounded-xl px-4 py-3 text-sm border border-white/10"></div>
+        </div>
+      </div>
+
+      <div class="border-t border-white/5 pt-4">
+        <p class="text-xs font-semibold text-red-400 mb-3 tracking-wider">LASTİK TAKİBİ</p>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="col-span-2"><label class="text-xs text-slate-400 mb-1.5 block">Kış Lastiği Tarihi</label><input id="kisLastigi" type="date" class="w-full rounded-xl px-4 py-3 text-sm border border-white/10"></div>
+          <div><label class="text-xs text-slate-400 mb-1.5 block">Kış Marka/Ebat</label><input id="kisLastikInfo" placeholder="Michelin 225/45 R17" class="w-full rounded-xl px-4 py-3 text-sm border border-white/10"></div>
+          <div><label class="text-xs text-slate-400 mb-1.5 block">Kış Diş (mm)</label><input id="kisLastikDis" type="number" step="0.1" placeholder="6.5" class="w-full rounded-xl px-4 py-3 text-sm border border-white/10"></div>
+          <div class="col-span-2"><label class="text-xs text-slate-400 mb-1.5 block">Yaz Lastiği Tarihi</label><input id="yazLastigi" type="date" class="w-full rounded-xl px-4 py-3 text-sm border border-white/10"></div>
+          <div><label class="text-xs text-slate-400 mb-1.5 block">Yaz Marka/Ebat</label><input id="yazLastikInfo" placeholder="Continental 225/45 R17" class="w-full rounded-xl px-4 py-3 text-sm border border-white/10"></div>
+          <div><label class="text-xs text-slate-400 mb-1.5 block">Yaz Diş (mm)</label><input id="yazLastikDis" type="number" step="0.1" placeholder="7.0" class="w-full rounded-xl px-4 py-3 text-sm border border-white/10"></div>
+          <div class="col-span-2"><label class="text-xs text-slate-400 mb-1.5 block">4 Mevsim Lastik Tarihi</label><input id="dortMevsim" type="date" class="w-full rounded-xl px-4 py-3 text-sm border border-white/10"></div>
+          <div><label class="text-xs text-slate-400 mb-1.5 block">4 Mevsim Marka/Ebat</label><input id="dortMevsimInfo" placeholder="Anlas 110/70/13" class="w-full rounded-xl px-4 py-3 text-sm border border-white/10"></div>
+          <div><label class="text-xs text-slate-400 mb-1.5 block">4 Mevsim Diş (mm)</label><input id="dortMevsimDis" type="number" step="0.1" placeholder="5.0" class="w-full rounded-xl px-4 py-3 text-sm border border-white/10"></div>
+        </div>
+      </div>
+
+      <div>
+        <label class="text-xs font-medium text-slate-400 mb-1.5 block">Notlar</label>
+        <textarea id="notes" rows="2" placeholder="Ek bilgi..." class="w-full rounded-xl px-4 py-3 text-sm border border-white/10 resize-none"></textarea>
+      </div>
+      <div class="flex gap-3 pt-2 pb-2">
+        <button type="button" onclick="closeFormModal()" class="flex-1 py-3.5 rounded-2xl bg-white/5 text-slate-300 font-semibold">İptal</button>
+        <button type="submit" class="flex-1 py-3.5 rounded-2xl btn-red text-white font-semibold">Kaydet</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- KM MODAL -->
+<div id="kmModal" class="fixed inset-0 z-[70] hidden modal-bg flex items-end sm:items-center justify-center">
+  <div class="bg-[#111] w-full sm:max-w-sm sm:rounded-3xl rounded-t-3xl border border-white/10 p-5 slide-up">
+    <h3 class="text-lg font-bold mb-1">Kilometre Güncelle</h3>
+    <p class="text-sm text-slate-500 mb-4" id="kmModalPlate"></p>
+    <input id="newKm" type="number" min="0" step="1" inputmode="numeric" placeholder="Yeni kilometre" class="w-full rounded-xl px-4 py-3.5 text-base border border-white/10 mb-2 font-semibold">
+    <button type="button" onclick="odoScan('newKm')" class="w-full py-3 rounded-2xl bg-white/5 border border-white/10 text-sm font-semibold mb-4"><i class="fa-solid fa-camera mr-2"></i>Kadrandan oku</button>
+    <div class="flex gap-3">
+      <button onclick="closeKmModal()" class="flex-1 py-3 rounded-2xl bg-white/5 text-slate-300 font-semibold">İptal</button>
+      <button onclick="saveKm()" class="flex-1 py-3 rounded-2xl btn-red text-white font-semibold">Güncelle</button>
+    </div>
+  </div>
+</div>
+
+<!-- SERVICE MODAL -->
+<div id="serviceModal" class="fixed inset-0 z-[70] hidden modal-bg flex items-end sm:items-center justify-center">
+  <div class="bg-[#111] w-full sm:max-w-sm sm:rounded-3xl rounded-t-3xl border border-white/10 p-5 slide-up max-h-[90vh] overflow-y-auto">
+    <h3 class="text-lg font-bold mb-4">Gider / Bakım Kaydı</h3>
+    <div class="space-y-3">
+      <div><label class="text-xs text-slate-400 mb-1 block">Kategori</label><select id="svcCat" class="w-full rounded-xl px-4 py-3 text-sm border border-white/10"></select></div>
+      <div><label class="text-xs text-slate-400 mb-1 block">Tarih</label><input id="svcDate" type="date" class="w-full rounded-xl px-4 py-3 text-sm border border-white/10"></div>
+      <div><label class="text-xs text-slate-400 mb-1 flex items-center justify-between">Kilometre<button type="button" onclick="odoScan('svcKm')" class="text-[11px] text-accent font-semibold"><i class="fa-solid fa-camera mr-1"></i>Kadran</button></label><input id="svcKm" type="number" class="w-full rounded-xl px-4 py-3 text-sm border border-white/10"></div>
+      <div><label class="text-xs text-slate-400 mb-1 block">Açıklama</label><input id="svcDesc" placeholder="Yağ + filtre..." class="w-full rounded-xl px-4 py-3 text-sm border border-white/10"></div>
+      <div><label class="text-xs text-slate-400 mb-1 block">Maliyet (₺)</label><input id="svcCost" type="number" class="w-full rounded-xl px-4 py-3 text-sm border border-white/10"></div>
+    </div>
+    <div class="flex gap-3 mt-5">
+      <button onclick="closeServiceModal()" class="flex-1 py-3 rounded-2xl bg-white/5 text-slate-300 font-semibold">İptal</button>
+      <button onclick="saveService()" class="flex-1 py-3 rounded-2xl btn-red text-white font-semibold">Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<!-- FUEL MODAL -->
+<div id="fuelModal" class="fixed inset-0 z-[70] hidden modal-bg flex items-end sm:items-center justify-center">
+  <div class="bg-[#111] w-full sm:max-w-sm sm:rounded-3xl rounded-t-3xl border border-white/10 p-5 slide-up max-h-[92vh] overflow-y-auto">
+    <div id="fuelForm">
+      <h3 class="text-lg font-bold mb-1"><i class="fa-solid fa-gas-pump text-amber-400 mr-2"></i>Benzin Alındı</h3>
+      <p class="text-xs text-slate-500 mb-4">Fişten bilgileri doldur, litre ve tutarı kontrol edip kaydet.</p>
+
+      <!-- Fiş fotoğrafı -->
+      <div class="mb-4">
+        <label class="text-xs text-slate-400 mb-1.5 block">Benzin fişi</label>
+        <div class="flex gap-3 items-center">
+          <div id="fuelReceiptPreview" onclick="viewFuelReceiptPreview()" class="w-20 h-20 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center overflow-hidden shrink-0 cursor-pointer">
+            <i class="fa-solid fa-receipt text-slate-600 text-xl"></i>
+          </div>
+          <div class="flex-1 space-y-2">
+            <div class="grid grid-cols-2 gap-2">
+              <label class="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 text-xs font-semibold cursor-pointer">
+                <i class="fa-solid fa-camera"></i> Kamera
+                <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleFuelReceipt(event)">
+              </label>
+              <label class="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-slate-300 text-xs font-semibold cursor-pointer">
+                <i class="fa-solid fa-images"></i> Galeri
+                <input type="file" accept="image/*" class="hidden" onchange="handleFuelReceipt(event)">
+              </label>
+            </div>
+            <p id="fuelOcrStatus" class="text-[11px] text-slate-500">Fiş okununca litre ve tutar dolar</p>
+          </div>
+        </div>
+        <input type="hidden" id="fuelReceiptData">
+        <input type="hidden" id="fuelStation">
+        <input type="hidden" id="fuelTypeOcr">
+        <p id="fuelStationLbl" class="text-[11px] text-slate-400 mt-1 hidden"></p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="text-xs text-slate-400 mb-1 block">Tarih</label><input id="fuelDate" type="date" class="w-full rounded-xl px-3 py-3 text-sm border border-white/10"></div>
+        <div><label class="text-xs text-slate-400 mb-1 flex items-center justify-between">Güncel KM<button type="button" onclick="odoScan('fuelKm')" class="text-[11px] text-accent font-semibold"><i class="fa-solid fa-camera mr-1"></i>Kadran</button></label><input id="fuelKm" type="number" min="1" step="1" inputmode="numeric" required class="w-full rounded-xl px-3 py-3 text-sm border border-white/10"></div>
+        <div><label class="text-xs text-slate-400 mb-1 block">Litre</label><input id="fuelLiters" type="number" min="0.01" step="0.01" inputmode="decimal" required class="w-full rounded-xl px-3 py-3 text-sm border border-white/10"></div>
+        <div><label class="text-xs text-slate-400 mb-1 block">Tutar ₺</label><input id="fuelCost" type="number" min="0" step="0.01" inputmode="decimal" class="w-full rounded-xl px-3 py-3 text-sm border border-white/10"></div>
+      </div>
+      <label class="flex items-center gap-2 mt-3 text-xs text-slate-300"><input type="checkbox" id="fuelFull" checked style="accent-color:var(--accent);width:18px;height:18px"> Depoyu doldurdum <span class="text-slate-500">(L/100 km hesabı için)</span></label>
+      <div class="flex gap-3 mt-5">
+        <button onclick="closeFuelModal()" class="flex-1 py-3 rounded-2xl bg-white/5 text-slate-300 font-semibold">İptal</button>
+        <button id="fuelSaveBtn" onclick="saveFuel()" class="flex-1 py-3 rounded-2xl bg-amber-500 text-slate-900 font-bold">Kaydet</button>
+      </div>
+    </div>
+    <div id="fuelResult" class="hidden"></div>
+  </div>
+</div>
+
+<!-- Fiş görüntüleyici -->
+<div id="receiptViewer" class="fixed inset-0 z-[90] hidden modal-bg flex items-center justify-center p-4" onclick="if(event.target.id==='receiptViewer')closeReceiptViewer()">
+  <div class="bg-[#111] w-full max-w-md rounded-2xl border border-white/10 overflow-hidden">
+    <div class="flex items-center justify-between px-4 py-3 border-b border-white/5">
+      <h3 class="font-bold text-sm">Benzin fişi</h3>
+      <button onclick="closeReceiptViewer()" class="w-8 h-8 rounded-lg bg-white/5 text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <img id="receiptViewerImg" src="" alt="Fiş" class="w-full max-h-[70vh] object-contain bg-black">
+  </div>
+</div>
+
+<!-- PLAN MODAL -->
+<div id="planModal" class="fixed inset-0 z-[70] hidden modal-bg flex items-end sm:items-center justify-center">
+  <div class="bg-[#111] w-full sm:max-w-md sm:rounded-3xl rounded-t-3xl border border-white/10 p-5 slide-up max-h-[90vh] overflow-y-auto">
+    <h3 class="text-lg font-bold mb-1">Bakım Planını Kur</h3>
+    <p class="text-xs text-slate-500 mb-4">Tarihleri gir, yaklaşınca bildirim gelsin.</p>
+    <div id="planItems" class="space-y-3"></div>
+    <div class="flex gap-3 mt-5">
+      <button onclick="closePlanModal()" class="flex-1 py-3 rounded-2xl bg-white/5 text-slate-300 font-semibold">Kapat</button>
+      <button onclick="savePlan()" class="flex-1 py-3 rounded-2xl btn-red text-white font-semibold">Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== NOTIFICATION PANEL ==================== -->
+<div id="notifPanel" class="fixed inset-0 z-[72] hidden modal-bg" onclick="if(event.target.id==='notifPanel')closeNotifPanel()">
+  <div class="absolute top-16 right-3 left-3 sm:left-auto sm:w-96 bg-[#111] border border-white/10 rounded-2xl shadow-2xl slide-up max-h-[70vh] overflow-hidden flex flex-col" onclick="event.stopPropagation()">
+    <div class="px-4 py-3 border-b border-white/5 flex items-center justify-between">
+      <div>
+        <h3 class="font-bold text-sm"><i class="fa-solid fa-bell text-accent mr-2"></i>Bildirimler</h3>
+        <p class="text-[10px] text-slate-500 mt-0.5">Uygulama içi — izin gerekmez</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="requestNotifPermission()" class="text-[11px] px-2 py-1 rounded-lg bg-white/5 text-slate-400">Sistem bildirimi</button>
+        <button onclick="closeNotifPanel()" class="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+    </div>
+    <div id="notifList" class="overflow-y-auto flex-1 p-2"></div>
+  </div>
+</div>
+
+<!-- ==================== SETTINGS MODAL ==================== -->
+<div id="settingsModal" class="fixed inset-0 z-[75] hidden modal-bg flex items-end sm:items-center justify-center">
+  <div class="bg-[#111] w-full sm:max-w-sm sm:rounded-3xl rounded-t-3xl border border-white/10 p-5 slide-up max-h-[90vh] overflow-y-auto">
+    <div class="flex items-center justify-between mb-5">
+      <h3 class="text-lg font-bold"><i class="fa-solid fa-gear text-red-400 mr-2"></i>Ayarlar</h3>
+      <button onclick="closeSettings()" class="w-9 h-9 rounded-xl bg-white/5 border border-white/10 text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <section id="wearPairCard" class="mb-6 rounded-2xl border border-sky-400/20 bg-gradient-to-br from-sky-500/10 via-white/[.03] to-transparent p-4 overflow-hidden relative">
+      <div class="absolute -right-5 -top-7 w-24 h-24 rounded-full bg-sky-400/10 blur-2xl pointer-events-none animate-pulse"></div>
+      <div class="relative flex items-center gap-3">
+        <div class="shrink-0 w-12 h-12 rounded-2xl bg-sky-400/10 border border-sky-300/20 flex items-center justify-center text-sky-300 animate-pulse"><i class="fa-solid fa-mobile-screen-button"></i><span class="mx-1 text-sky-300/60">↔</span><i class="fa-regular fa-clock"></i></div>
+        <div class="min-w-0 flex-1"><p id="wearPairTitle" class="text-sm font-bold">Saatini Garajım’a bağla</p><p id="wearPairStatus" class="text-[11px] text-slate-400 mt-0.5">Saat uygulaması isteğe bağlı; telefonda her özellik kullanılabilir.</p></div>
+      </div>
+      <div class="relative flex gap-2 mt-3">
+        <button id="wearPairAction" onclick="wearPairManage()" class="flex-1 py-2.5 rounded-xl bg-sky-500/15 border border-sky-300/20 text-sky-200 text-xs font-semibold transition-all active:scale-[.98]">Saati bağla</button>
+        <button id="wearPairRefresh" onclick="wearPairRefresh()" class="px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-slate-300 text-xs" aria-label="Bağlantı durumunu yenile"><i class="fa-solid fa-rotate"></i></button>
+      </div>
+      <button id="wearPairLater" onclick="wearPairLater()" class="relative mt-2 text-[10px] text-slate-500">Şimdilik telefonda kullan</button>
+    </section>
+
+    <p class="text-xs text-slate-500 uppercase mb-2">Tema</p>
+    <div class="grid grid-cols-3 gap-2 mb-4">
+      <button class="theme-opt seg" data-t="dark" onclick="setTheme('dark')"><i class="fa-solid fa-moon mr-1.5"></i>Koyu</button>
+      <button class="theme-opt seg" data-t="light" onclick="setTheme('light')"><i class="fa-solid fa-sun mr-1.5"></i>Açık</button>
+      <button class="theme-opt seg" data-t="auto" onclick="setTheme('auto')"><i class="fa-solid fa-circle-half-stroke mr-1.5"></i>Otomatik</button>
+    </div>
+
+    <p class="text-xs text-slate-500 uppercase mb-2">Uygulama Simgesi</p>
+    <p class="text-[11px] text-slate-500 mb-2">Telefonun ve bağlı Wear OS cihazının ana ekran simgesini seç.</p>
+    <div id="brandLogoOptions" class="grid grid-cols-2 gap-2 mb-6"></div>
+
+    <p class="text-xs text-slate-500 uppercase mb-2">Tema Paketi</p>
+    <div class="grid grid-cols-1 gap-2 mb-6 max-h-64 overflow-y-auto pr-1" id="themePacks"></div>
+
+    <p class="text-xs text-slate-500 uppercase mb-2">Güvenlik</p>
+    <div class="bg-white/5 border border-white/10 rounded-2xl p-3.5 mb-6">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-9 h-9 rounded-xl bg-red-500/15 flex items-center justify-center"><i class="fa-solid fa-lock text-red-400 text-sm"></i></div>
+        <div>
+          <p class="text-sm font-semibold" id="pinStatus">PIN kapalı</p>
+          <p class="text-[11px] text-slate-500">Uygulama açılırken 4 haneli PIN sorulur</p>
+        </div>
+      </div>
+      <div id="pinBtns" class="flex gap-2"></div>
+      <p id="pinBiometricNote" class="text-[10px] text-slate-600 mt-3 leading-relaxed">PIN uygulamayı kilitler ama verileri şifrelemez. Telefonun kilidi ayrıca açık kalsın.</p>
+    </div>
+
+    <p class="text-xs text-slate-500 uppercase mb-2">Hatırlatma</p>
+    <div class="bg-white/5 border border-white/10 rounded-2xl p-3.5 mb-6">
+      <p class="text-[11px] text-slate-500 mb-2">Tarih uyarıları kaç gün kala başlasın?</p>
+      <div class="grid grid-cols-4 gap-2" id="remindDaysBtns">
+        <button class="seg remind-opt" data-d="7" onclick="setRemindDays(7)">7 gün</button>
+        <button class="seg remind-opt" data-d="14" onclick="setRemindDays(14)">14 gün</button>
+        <button class="seg remind-opt" data-d="21" onclick="setRemindDays(21)">21 gün</button>
+        <button class="seg remind-opt" data-d="30" onclick="setRemindDays(30)">30 gün</button>
+      </div>
+    </div>
+
+
+    <p class="text-xs text-slate-500 uppercase mb-2">Garajım’ı Keşfet</p>
+    <div class="bg-white/5 border border-white/10 rounded-2xl p-3.5 mb-6 space-y-3">
+      <div class="flex items-center justify-between gap-3">
+        <div class="min-w-0"><p class="text-sm font-semibold">Açılış önerileri</p><p class="text-[11px] text-slate-500">Uygulama açıldığında kısa bir “Şunu dene” ipucu göster.</p></div>
+        <button id="discoveryTipsToggle" onclick="discoveryToggleTips()" class="seg px-3 py-1.5 text-xs shrink-0" aria-pressed="true">Açık</button>
+      </div>
+      <p id="discoveryStatus" class="text-[10px] text-slate-500">Tanıtım durumu yükleniyor…</p>
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="discoveryReplayTour()" class="seg text-xs"><i class="fa-solid fa-play mr-1"></i>Tanıtımı tekrar izle</button>
+        <button onclick="discoveryShowTipNow()" class="seg text-xs"><i class="fa-solid fa-lightbulb mr-1"></i>Bir öneri göster</button>
+      </div>
+    </div>
+
+    <p class="text-xs text-slate-500 uppercase mb-2">Otomatik Yedekleme</p>
+    <section id="autoBackupCard" class="bg-white/5 border border-white/10 rounded-2xl p-3.5 mb-4">
+      <div class="flex items-center justify-between gap-3 mb-3">
+        <div class="min-w-0">
+          <p class="text-sm font-semibold">Cihaz içi otomatik yedek</p>
+          <p class="text-[11px] text-slate-500">Çevrimdışı çalışır; en fazla 7 hızlı araç kopyası tutar.</p>
+        </div>
+        <button id="autoBackupToggle" onclick="toggleAutoBackup()" class="seg px-3 py-1.5 text-xs shrink-0">Kapalı</button>
+      </div>
+      <label for="autoBackupInterval" class="block text-[11px] text-slate-400 mb-1.5">Otomatik yedek aralığı</label>
+      <select id="autoBackupInterval" onchange="setAutoBackupInterval(this.value)" class="w-full mb-3 rounded-xl bg-[#111] border border-white/10 px-3 py-2.5 text-sm text-slate-200">
+        <option value="1">Her gün</option>
+        <option value="3">3 günde bir</option>
+        <option value="7">Haftalık</option>
+        <option value="14">2 haftada bir</option>
+        <option value="30">Aylık</option>
+      </select>
+      <p class="text-[11px] text-slate-400 mb-3" id="autoBackupStatus">Kapalı</p>
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="restoreAutoBackup()" class="seg text-xs"><i class="fa-solid fa-clock-rotate-left mr-1"></i>Yerel kopyayı yükle</button>
+        <button onclick="downloadAutoBackup()" class="seg text-xs"><i class="fa-solid fa-download mr-1"></i>En yeniyi indir</button>
+      </div>
+      <p class="text-[10px] text-slate-600 mt-2 leading-relaxed">Yerel hızlı kopyalar yalnızca araç listesini içerir. Sürüş geçmişi, Studio ve ek veriler için tam JSON yedeği veya Google Drive kullan.</p>
+    </section>
+
+    <p class="text-xs text-slate-500 uppercase mb-2">Google Drive</p>
+    <section id="driveBackupCard" class="bg-white/5 border border-sky-400/20 rounded-2xl p-3.5 mb-5">
+      <div class="flex items-start gap-3 mb-3">
+        <div class="w-10 h-10 shrink-0 rounded-xl bg-sky-400/10 border border-sky-300/20 flex items-center justify-center text-sky-300"><i class="fa-brands fa-google-drive text-lg"></i></div>
+        <div class="flex-1 min-w-0">
+          <p class="text-sm font-bold">Tam yedek ve anlık eşitleme</p>
+          <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">Bağlandığında Garajım, senin seçtiğin tek bir JSON dosyasını günceller. Zamanlanmış Drive kopyaları ayrıca saklanır.</p>
+        </div>
+      </div>
+      <p id="driveConnectionStatus" class="text-[11px] text-slate-400 mb-3" role="status" aria-live="polite">Drive bağlı değil. Yerel kayıtlar kullanılmaya devam ediyor.</p>
+      <div class="grid grid-cols-2 gap-2 mb-2">
+        <button id="driveConnectButton" onclick="driveConnect()" class="seg text-xs"><i class="fa-brands fa-google mr-1"></i>Google Drive'a bağlan</button>
+        <button id="driveUploadLocalButton" onclick="driveUploadLocal()" class="seg text-xs" disabled><i class="fa-solid fa-cloud-arrow-up mr-1"></i>Bu cihazı Drive'a aktar</button>
+        <button id="driveOpenBackupsButton" onclick="driveOpenBackups()" class="seg text-xs" disabled><i class="fa-solid fa-folder-open mr-1"></i>Drive yedeklerini gör</button>
+        <button id="driveSnapshotButton" onclick="driveCreateSnapshot()" class="seg text-xs" disabled><i class="fa-solid fa-clock-rotate-left mr-1"></i>Şimdi tam yedek al</button>
+      </div>
+      <button id="driveStopSyncButton" onclick="driveDisableSync()" class="seg w-full text-xs hidden"><i class="fa-solid fa-pause mr-1"></i>Anlık eşitlemeyi kapat</button>
+      <div id="driveBackupsPanel" class="hidden mt-3 border-t border-white/10 pt-3">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <p class="text-xs font-semibold">Drive dosyaları</p>
+          <button onclick="driveOpenBackups()" class="text-[10px] text-sky-300"><i class="fa-solid fa-rotate mr-1"></i>Yenile</button>
+        </div>
+        <div id="driveBackupsList" class="space-y-2"></div>
+      </div>
+      <p class="text-[10px] text-slate-600 mt-3 leading-relaxed">Eşitleme kapalıysa Drive dosyası değişmez; cihazındaki yerel kayıtlar esas alınır. Bağlarken kaynak seçimi yaparsın. İnternet yoksa değişiklikler cihazda kalır ve yeniden bağlanınca denenir. Android arka plan çalışmasını geciktirebilir. Google Drive erişim izni yalnızca sen bağladığında istenir.</p>
+    </section>
+
+        <p class="text-xs text-slate-500 uppercase mb-2">Veri</p>
+    <div class="grid grid-cols-2 gap-2 mb-3">
+      <button onclick="exportData()" class="seg"><i class="fa-solid fa-download mr-1.5"></i>Yedekle</button>
+      <button onclick="document.getElementById('importFile').click()" class="seg"><i class="fa-solid fa-upload mr-1.5"></i>Geri Yükle</button>
+    </div>
+    <div class="grid grid-cols-2 gap-2 mb-3">
+      <button onclick="exportCSV()" class="seg"><i class="fa-solid fa-file-csv mr-1.5"></i>CSV İndir</button>
+      <button onclick="exportAllPDF()" class="seg"><i class="fa-solid fa-file-pdf mr-1.5"></i>Tüm Rapor</button>
+    </div>
+    <p class="text-[11px] text-slate-500" id="backupInfo">Son yedek: —</p>
+  </div>
+</div>

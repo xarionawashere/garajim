@@ -1,0 +1,241 @@
+<!-- Sürüş özeti -->
+<div id="rideSummaryModal" class="fixed inset-0 z-[80] hidden modal-bg flex items-end sm:items-center justify-center">
+  <div class="bg-[#111] w-full sm:max-w-md sm:rounded-3xl rounded-t-3xl border border-white/10 p-5 slide-up max-h-[90vh] overflow-y-auto">
+    <h3 class="text-lg font-bold mb-1"><i class="fa-solid fa-flag-checkered text-accent mr-2"></i>Sürüş özeti</h3>
+    <p class="text-xs text-slate-500 mb-3" id="rideSumDate">—</p>
+    <div class="rounded-2xl border border-accent/30 bg-accent/10 p-3 mb-3 flex items-center justify-between">
+      <div>
+        <p class="text-[10px] text-slate-400 uppercase">Sürüş skoru</p>
+        <p class="text-3xl font-extrabold text-accent" id="rideSumScore">—</p>
+      </div>
+      <p class="text-[11px] text-slate-400 text-right max-w-[55%]" id="rideSumScoreTip">GPS verisine göre</p>
+    </div>
+    <div class="grid grid-cols-2 gap-3 mb-4">
+      <div class="rounded-2xl bg-white/5 border border-white/10 p-3"><p class="text-[10px] text-slate-500">Mesafe</p><p class="text-xl font-bold" id="rideSumDist">0</p></div>
+      <div class="rounded-2xl bg-white/5 border border-white/10 p-3"><p class="text-[10px] text-slate-500">Süre</p><p class="text-xl font-bold" id="rideSumTime">0</p></div>
+      <div class="rounded-2xl bg-white/5 border border-white/10 p-3"><p class="text-[10px] text-slate-500">Ort. hız</p><p class="text-xl font-bold" id="rideSumAvg">0</p></div>
+      <div class="rounded-2xl bg-white/5 border border-white/10 p-3"><p class="text-[10px] text-slate-500">Maks. hız</p><p class="text-xl font-bold" id="rideSumMax">0</p></div>
+    </div>
+    <div id="rideSumMap" class="h-64 rounded-2xl overflow-hidden border border-white/10 mb-1"></div>
+    <p id="rideReplayInfo" class="text-[11px] text-slate-500 text-center mb-3">Haritaya dokun veya Oynat · 1x/2x/4x/Gerçek hız · rota hızla renklenir</p>
+    <p id="rideSumNote" class="text-[11px] text-slate-500 mb-3"></p>
+    <div id="rideSumExtras" class="space-y-2 mb-3 hidden"></div>
+    <div class="grid grid-cols-5 gap-2 mb-3">
+      <button type="button" onclick="rideShareKarne()" class="seg text-[11px] py-2"><i class="fa-solid fa-graduation-cap mr-1"></i>Karne</button>
+      <button type="button" onclick="rideShareCard()" class="seg text-[11px] py-2"><i class="fa-solid fa-share-nodes mr-1"></i>Kart</button>
+      <button type="button" onclick="rideExportGpx()" class="seg text-[11px] py-2"><i class="fa-solid fa-file-export mr-1"></i>GPX</button>
+      <button type="button" onclick="rideOpenMaps()" class="seg text-[11px] py-2"><i class="fa-solid fa-map mr-1"></i>Harita</button>
+      <button type="button" onclick="rideToggleFavorite()" id="rideFavBtn" class="seg text-[11px] py-2"><i class="fa-regular fa-star mr-1"></i>Favori</button>
+    </div>
+    <div class="flex gap-2">
+      <button id="rideSumDiscardBtn" onclick="rideDiscardSummary()" class="flex-1 py-3 rounded-2xl bg-white/5 font-semibold">Sil</button>
+      <button id="rideSumKeepBtn" onclick="rideKeepSummary()" class="flex-1 py-3 rounded-2xl btn-red text-white font-semibold">Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sürüş ayarları -->
+<div id="rideSettingsModal" class="fixed inset-0 z-[80] hidden modal-bg flex items-end sm:items-center justify-center">
+  <div class="bg-[#111] w-full sm:max-w-sm sm:rounded-3xl rounded-t-3xl border border-white/10 p-5 slide-up">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-lg font-bold">Açık Dünya ayarları</h3>
+      <button onclick="document.getElementById('rideSettingsModal').classList.add('hidden')" class="w-9 h-9 rounded-full bg-white/5 text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="space-y-3 text-sm">
+      <div class="flex items-center justify-between"><span>Hız birimi</span>
+        <div class="flex gap-1">
+          <button class="seg ride-unit" data-u="kmh" onclick="rideSetUnit('kmh')">km/sa</button>
+          <button class="seg ride-unit" data-u="mph" onclick="rideSetUnit('mph')">mph</button>
+        </div>
+      </div>
+      <div class="flex items-center justify-between"><span>Varsayılan kamera</span>
+        <select id="rideCamDefault" onchange="rideSetCamDefault(this.value)" class="rounded-xl px-3 py-2 text-sm border border-white/10 bg-white/5">
+          <option value="follow">Takip</option>
+          <option value="free">Serbest</option>
+          <option value="heading">Yön takibi</option>
+        </select>
+      </div>
+      <div class="flex items-center justify-between"><span>Göstergeler</span>
+        <button id="rideHudToggle" onclick="rideToggleHud()" class="seg">Açık</button>
+      </div>
+      <div class="flex items-center justify-between"><span>Müzik kontrolü</span>
+        <button id="rideMusicToggle" onclick="rideToggleMusic()" class="seg">Açık</button>
+      </div>
+      <div class="flex items-center justify-between"><span>Gece / yağmur HUD</span>
+        <button id="rideNightToggle" onclick="rideToggleNight()" class="seg">Kapalı</button>
+      </div>
+      <div class="flex items-center justify-between gap-2"><span>Hız limiti uyarısı</span>
+        <div class="flex items-center gap-1">
+          <input id="rideSpeedLimit" type="number" min="0" max="250" placeholder="kapalı" class="w-16 rounded-xl px-2 py-1.5 text-sm border border-white/10 bg-white/5 text-center" onchange="rideSetSpeedLimit(this.value)">
+          <span class="text-[10px] text-slate-500" id="rideLimitUnit">km/sa</span>
+        </div>
+      </div>
+      <div class="flex items-center justify-between"><span>Haftalık KM hedefi</span>
+        <div class="flex items-center gap-1">
+          <input id="rideWeekGoal" type="number" min="0" max="5000" placeholder="0" class="w-16 rounded-xl px-2 py-1.5 text-sm border border-white/10 bg-white/5 text-center" onchange="rideSetWeekGoal(this.value)">
+          <span class="text-[10px] text-slate-500">km</span>
+        </div>
+      </div>
+      <p class="text-[11px] text-slate-500 leading-relaxed">Harita karoları yalnızca görüntülenirken sağlayıcının normal önbellek kurallarına göre alınır. Çevrimdışı rota hesaplama şu an desteklenmiyor; yeni arama ve rota için internet gerekir.</p>
+      <p class="text-[11px] text-slate-500 leading-relaxed">Skor, GPX ve favori rota özet ekranında. Canlı sürücüler yok; konum cihazında işlenir.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Sürüş geçmişi -->
+<div id="rideStatsModal" class="fixed inset-0 z-[80] hidden modal-bg flex items-end sm:items-center justify-center" onclick="if(event.target===this)this.classList.add('hidden')">
+  <div class="bg-[#111] w-full sm:max-w-md sm:rounded-3xl rounded-t-3xl border border-white/10 p-5 slide-up max-h-[88vh] overflow-y-auto">
+    <div class="flex items-center justify-between mb-3">
+      <h3 class="text-lg font-bold"><i class="fa-solid fa-chart-column text-emerald-400 mr-2"></i>Sürüş istatistikleri</h3>
+      <button onclick="document.getElementById('rideStatsModal').classList.add('hidden')" class="w-9 h-9 rounded-full bg-white/5 text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div id="rideStatsBody"></div>
+  </div>
+</div>
+
+
+<!-- Garajım Rozet Koleksiyonu -->
+<div id="achievementModal" class="fixed inset-0 z-[100] hidden modal-bg flex items-center justify-center">
+ <div class="ach-shell">
+  <div class="ach-topbar px-4 py-3 flex items-center justify-between gap-3"><div class="flex items-center gap-3 min-w-0"><div class="w-10 h-10 rounded-2xl flex items-center justify-center text-amber-300 border border-amber-200/15" style="background:linear-gradient(145deg,rgba(229,184,96,.18),rgba(255,255,255,.025))"><i class="fa-solid fa-medal text-lg"></i></div><div class="min-w-0"><div class="ach-eyebrow">Garajım · başarı arşivi</div><h3 class="text-base font-extrabold truncate select-none" style="color:inherit"  aria-label="Rozetlerim">Rozetlerim</h3></div></div><button onclick="achievementClose()" aria-label="Kapat" class="w-10 h-10 shrink-0 rounded-xl border border-white/10 flex items-center justify-center text-slate-400" style="background:rgba(255,255,255,.035)"><i class="fa-solid fa-xmark"></i></button></div>
+  <div id="achievementBody" class="ach-scroll"></div>
+ </div>
+</div>
+<div id="achievementCelebration" class="fixed inset-0 z-[130] hidden modal-bg flex items-center justify-center p-4" onclick="if(event.target===this)achievementDismissCelebration()"><div id="achievementCelebrationContent" class="w-full flex justify-center"></div></div>
+<div id="achievementTestModal" class="fixed inset-0 z-[145] hidden modal-bg flex items-center justify-center p-4" onclick="if(event.target===this)achievementCloseTestMenu()" aria-hidden="true">
+ <div class="w-full max-w-sm max-h-[88vh] overflow-y-auto rounded-3xl border border-amber-200/20 bg-[#0d111b] p-5 shadow-2xl" onclick="event.stopPropagation()">
+  <div class="flex items-start justify-between gap-3 mb-4">
+   <div><div class="ach-eyebrow"><i class="fa-solid fa-flask mr-1.5"></i>DEVELOPER CONSOLE · SAHİP ERİŞİMİ</div><h3 class="text-lg font-extrabold mt-1">Rozet &amp; DNA test laboratuvarı</h3></div>
+   <button type="button" onclick="achievementCloseTestMenu()" class="w-9 h-9 rounded-xl border border-white/10 text-slate-400" aria-label="Test menüsünü kapat"><i class="fa-solid fa-xmark"></i></button>
+  </div>
+  <label for="achievementTestRarity" class="block text-xs font-bold text-slate-300 mb-2">Test edilecek rozet nadirliği</label>
+  <select id="achievementTestRarity" class="w-full rounded-xl border border-white/10 bg-[#161d2a] p-3 text-sm text-white mb-4">
+   <option value="common">Standart</option><option value="uncommon">Gelişmiş</option><option value="rare" selected>Nadir</option><option value="epic">Destansı</option><option value="legendary">Efsanevi</option>
+  </select>
+  <div class="grid grid-cols-1 gap-2">
+   <button type="button" onclick="achievementRunCelebrationTest('both')" class="w-full rounded-xl bg-amber-300 px-4 py-3 text-sm font-extrabold text-slate-950"><i class="fa-solid fa-mobile-screen-button mr-2"></i>Telefon + saat kutlamasını dene</button>
+   <button type="button" onclick="achievementRunCelebrationTest('watch')" class="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-bold text-white"><i class="fa-solid fa-clock mr-2"></i>Yalnızca saate gönder</button>
+   <button type="button" onclick="achievementRunCelebrationTest('phone')" class="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-bold text-white"><i class="fa-solid fa-mobile-screen mr-2"></i>Yalnızca telefonda göster</button>
+  </div>
+  <p class="mt-4 text-[11px] leading-relaxed text-slate-400">Bu test gerçek rozet kazandırmaz, koleksiyonunu veya sürüş geçmişini değiştirmez. Saat testi için saat bağlı olmalı; saatte uygulama açık değilse bildirim izni gerekir.</p>
+  <div class="mt-4 border-t border-white/10 pt-4">
+   <div class="ach-eyebrow mb-2"><i class="fa-solid fa-dna mr-1.5"></i>Sürüş DNA simülatörü</div>
+   <label for="rideDnaTestProfile" class="block text-xs font-bold text-slate-300 mb-2">Önizlenecek profil senaryosu</label>
+   <select id="rideDnaTestProfile" class="w-full rounded-xl border border-white/10 bg-[#161d2a] p-3 text-sm text-white mb-2">
+    <option value="virajci">Viraj avcısı</option><option value="sehir">Şehir akışkanı</option><option value="gece">Gece kuşu</option><option value="otoyol">Otoyol makinesi</option><option value="turcu">Sakin turcu</option><option value="uzunyol">Uzun yol yolcusu</option><option value="yumusak">Yumuşak sürüş</option><option value="kesifci">Rota kâşifi</option>
+   </select>
+   <button type="button" onclick="rideDnaTestPreview()" class="w-full rounded-xl border border-blue-300/20 bg-blue-400/10 px-4 py-3 text-sm font-bold text-blue-100"><i class="fa-solid fa-flask mr-2"></i>DNA profilini önizle</button>
+   <div id="rideDnaTestPreviewResult" class="mt-2 rounded-xl border border-white/10 bg-white/5 p-3 text-xs leading-relaxed text-slate-300" role="status" aria-live="polite">Simülasyon hiçbir sürüş veya DNA kaydı oluşturmaz.</div>
+  </div>
+  <p id="achievementTestStatus" class="mt-3 min-h-8 rounded-xl border border-white/10 bg-white/5 p-3 text-xs leading-relaxed text-slate-300" role="status" aria-live="polite">Developer Console üzerinden açıldı. Gerçek rozet kaydı oluşturulmaz.</p>
+ </div>
+</div>
+
+<div id="rideHistoryModal" class="fixed inset-0 z-[80] hidden modal-bg flex items-end sm:items-center justify-center">
+  <div class="bg-[#111] w-full sm:max-w-md sm:rounded-3xl rounded-t-3xl border border-white/10 p-5 slide-up max-h-[85vh] overflow-y-auto">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-lg font-bold">Sürüş geçmişi</h3>
+      <button onclick="document.getElementById('rideHistoryModal').classList.add('hidden')" class="w-9 h-9 rounded-full bg-white/5 text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div id="rideHistoryList" class="space-y-2"></div>
+  </div>
+</div>
+
+<!-- Sürüş kartları & yol hikâyeleri (cihazda) -->
+<div id="rideCardsModal" class="fixed inset-0 z-[80] hidden modal-bg flex items-end sm:items-center justify-center" onclick="if(event.target===this)this.classList.add('hidden')">
+  <div class="bg-[#111] w-full sm:max-w-md sm:rounded-3xl rounded-t-3xl border border-white/10 p-5 slide-up max-h-[88vh] overflow-y-auto">
+    <div class="flex items-center justify-between mb-3">
+      <h3 class="text-lg font-bold"><i class="fa-solid fa-layer-group text-accent mr-2"></i>Kartlar & hikâyeler</h3>
+      <button onclick="document.getElementById('rideCardsModal').classList.add('hidden')" class="w-9 h-9 rounded-full bg-white/5 text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div id="rideDnaBanner" class="rounded-2xl border border-white/10 bg-white/5 p-3 mb-3 hidden"></div>
+    <div id="rideCardsList" class="space-y-2"></div>
+  </div>
+</div>
+
+<!-- Navigasyon -->
+<div id="navBanner" class="hidden fixed left-3 right-3 z-[600]" style="top:calc(64px + env(safe-area-inset-top))">
+  <div class="rounded-2xl bg-black/90 border border-white/15 backdrop-blur-xl p-3 text-white shadow-2xl">
+    <div class="flex items-center gap-3">
+      <div class="w-14 h-14 rounded-xl bg-white/10 flex items-center justify-center text-2xl shrink-0"><i id="navIcon" class="fa-solid fa-arrow-up"></i></div>
+      <div class="flex-1 min-w-0"><div id="navDist" class="text-2xl font-extrabold leading-none">—</div><div id="navText" class="text-sm text-slate-300 truncate mt-1"></div></div>
+      <button type="button" onclick="nvToggleVoice()" id="navVoiceBtn" class="w-9 h-9 rounded-full bg-white/10"><i class="fa-solid fa-volume-high"></i></button>
+      <button type="button" onclick="nvStop()" class="w-9 h-9 rounded-full bg-red-500/80"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div id="navGpsStatus" class="text-[10px] text-slate-500 mt-2 truncate" aria-live="polite">GPS doğruluğu bekleniyor</div>
+    <div class="flex justify-between text-[11px] text-slate-400 mt-1"><span id="navRemain"></span><span id="navEta"></span></div>
+  </div>
+</div>
+<div id="rideGhostChip" class="hidden fixed left-3 z-[590] px-3 py-1.5 rounded-full bg-black/80 border border-white/15 text-xs font-bold" style="top:calc(64px + env(safe-area-inset-top))"></div>
+<div id="rideToolsModal" class="fixed inset-0 z-[700] hidden modal-bg flex items-end sm:items-center justify-center" onclick="if(event.target===this)rideToolsClose()">
+  <div class="bg-[#111] w-full sm:max-w-md sm:rounded-3xl rounded-t-3xl border border-white/10 p-4 slide-up max-h-[84vh] overflow-y-auto">
+    <div class="flex items-center justify-between mb-3">
+      <div><h3 class="text-lg font-bold"><i class="fa-solid fa-ellipsis text-accent mr-2"></i>Açık Dünya araçları</h3><p class="text-[11px] text-slate-500 mt-0.5">Sık kullanılan kontroller haritada kaldı; diğerleri burada.</p></div>
+      <button type="button" onclick="rideToolsClose()" class="w-9 h-9 rounded-full bg-white/5 text-slate-400" aria-label="Kapat"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">Harita</p>
+    <div class="grid grid-cols-3 gap-2 mb-4">
+      <button type="button" onclick="rideToolsRun('camera')" class="rounded-2xl border border-white/10 bg-white/5 p-3 text-center"><i class="fa-solid fa-compass block text-lg mb-2 text-accent"></i><span class="text-[11px]">Kamera</span></button>
+      <button type="button" onclick="rideToolsRun('map')" class="rounded-2xl border border-white/10 bg-white/5 p-3 text-center"><i class="fa-solid fa-layer-group block text-lg mb-2 text-accent"></i><span class="text-[11px]">Harita katmanı</span></button>
+      <button type="button" onclick="rideToolsRun('park')" class="rounded-2xl border border-white/10 bg-white/5 p-3 text-center"><i class="fa-solid fa-square-parking block text-lg mb-2 text-accent"></i><span class="text-[11px]">Park yerim</span></button>
+      <button type="button" onclick="rideToolsRun('pin')" class="rounded-2xl border border-white/10 bg-white/5 p-3 text-center"><i class="fa-solid fa-map-pin block text-lg mb-2 text-accent"></i><span class="text-[11px]">İşaret ekle</span></button>
+      <button type="button" onclick="rideToolsRun('zoomIn')" class="rounded-2xl border border-white/10 bg-white/5 p-3 text-center"><i class="fa-solid fa-plus block text-lg mb-2 text-accent"></i><span class="text-[11px]">Yakınlaştır</span></button>
+      <button type="button" onclick="rideToolsRun('zoomOut')" class="rounded-2xl border border-white/10 bg-white/5 p-3 text-center"><i class="fa-solid fa-minus block text-lg mb-2 text-accent"></i><span class="text-[11px]">Uzaklaştır</span></button>
+    </div>
+    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">Sürüş ve kayıtlar</p>
+    <div class="grid grid-cols-2 gap-2">
+      <button type="button" onclick="rideToolsRun('cards')" class="rounded-xl border border-white/10 bg-white/5 p-3 text-left text-xs"><i class="fa-solid fa-layer-group mr-2 text-accent"></i>Kartlar & hikâyeler</button>
+      <button type="button" onclick="rideToolsRun('stats')" class="rounded-xl border border-white/10 bg-white/5 p-3 text-left text-xs"><i class="fa-solid fa-chart-column mr-2 text-accent"></i>İstatistikler</button>
+      <button type="button" onclick="rideToolsRun('history')" class="rounded-xl border border-white/10 bg-white/5 p-3 text-left text-xs"><i class="fa-solid fa-clock-rotate-left mr-2 text-accent"></i>Sürüş geçmişi</button>
+      <button type="button" onclick="rideToolsRun('settings')" class="rounded-xl border border-white/10 bg-white/5 p-3 text-left text-xs"><i class="fa-solid fa-sliders mr-2 text-accent"></i>Ayarlar</button>
+    </div>
+  </div>
+</div>
+
+<div id="navModal" class="fixed inset-0 z-[700] hidden modal-bg flex items-end sm:items-center justify-center" onclick="if(event.target===this)nvClose()">
+  <div class="bg-[#111] w-full sm:max-w-md sm:rounded-3xl rounded-t-3xl border border-white/10 p-5 slide-up max-h-[88vh] overflow-y-auto">
+    <div class="flex items-center justify-between mb-3">
+      <h3 class="text-lg font-bold"><i class="fa-solid fa-diamond-turn-right text-accent mr-2"></i>Navigasyon</h3>
+      <button onclick="nvClose()" class="w-9 h-9 rounded-full bg-white/5 text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="flex gap-2 mb-3">
+      <input id="nvQ" type="text" placeholder="Adres, yer veya semt ara" class="flex-1 rounded-xl px-4 py-3 text-sm border border-white/10" onkeydown="if(event.key==='Enter')nvSearch()">
+      <button type="button" onclick="nvSearch()" class="px-4 rounded-xl btn-red text-white font-semibold"><i class="fa-solid fa-magnifying-glass"></i></button>
+    </div>
+    <div id="nvResume" class="hidden mb-3"></div>
+    <div id="nvQuick" class="mb-3"></div>
+    <div id="nvResults"></div>
+    <div id="nvRoutes"></div>
+    <p class="text-[10px] text-slate-600 mt-3">Rota ve adres verisi OpenStreetMap (OSRM/Nominatim) herkese açık sunucularından gelir; internet gerekir. Trafik bilgisi yoktur.</p>
+  </div>
+</div>
+
+<!-- Kadran okuma -->
+<input type="file" id="odoFile" accept="image/*" class="hidden">
+<div id="odoModal" class="fixed inset-0 z-[90] hidden modal-bg flex items-end sm:items-center justify-center" onclick="if(event.target===this)odoClose()">
+  <div class="bg-[#111] w-full sm:max-w-sm sm:rounded-3xl rounded-t-3xl border border-white/10 p-5 slide-up">
+    <div class="flex items-center justify-between mb-3">
+      <h3 class="text-lg font-bold"><i class="fa-solid fa-gauge-high text-accent mr-2"></i>Kadrandan oku</h3>
+      <button onclick="odoClose()" class="w-9 h-9 rounded-full bg-white/5 text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <img id="odoPreview" alt="" class="w-full max-h-40 object-contain rounded-xl bg-black/40 mb-3 hidden">
+    <p id="odoStatus" class="text-sm text-slate-300 mb-3"></p>
+    <div id="odoChips" class="flex flex-wrap gap-2 mb-3"></div>
+    <div class="flex gap-2">
+      <button onclick="odoClose()" class="flex-1 py-3 rounded-2xl bg-white/5 text-slate-300 font-semibold">İptal</button>
+      <button onclick="odoAgain()" class="flex-1 py-3 rounded-2xl bg-white/5 text-slate-200 font-semibold"><i class="fa-solid fa-camera mr-1"></i>Tekrar çek</button>
+    </div>
+    <p class="text-[10px] text-slate-500 mt-3">Kilometre sayacını yakından, parlamadan çek. Okunan değeri kontrol edip seç; hiçbir şey otomatik kaydedilmez.</p>
+  </div>
+</div>
+
+<!-- Park yerim -->
+<div id="parkModal" class="fixed inset-0 z-[80] hidden modal-bg flex items-end sm:items-center justify-center" onclick="if(event.target===this)parkClose()">
+  <div class="bg-[#111] w-full sm:max-w-sm sm:rounded-3xl rounded-t-3xl border border-white/10 p-5 slide-up">
+    <div class="flex items-center justify-between mb-3">
+      <h3 class="text-lg font-bold"><i class="fa-solid fa-square-parking text-blue-400 mr-2"></i>Park yerim</h3>
+      <button onclick="parkClose()" class="w-9 h-9 rounded-full bg-white/5 text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div id="parkBody"></div>
+  </div>
+</div>

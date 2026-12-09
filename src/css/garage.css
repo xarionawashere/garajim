@@ -1,0 +1,24 @@
+/* Garaj ana ekranı: daha fazla aracı görünür kıl, listenin üzerine yapışan dev başlığı önle. */
+  #listView > header { position: relative !important; top: auto !important; }
+  #miniStats > div { min-width: 0; padding: .48rem .3rem !important; }
+  #miniStats > div p:first-child { font-size: 9px !important; line-height: 1.15 !important; letter-spacing: .015em !important; white-space: nowrap; }
+  #miniStats > div p:last-child { font-size: 13px !important; line-height: 1.2 !important; margin-top: 3px; }
+  #achievementHomeCard { margin-top: .5rem !important; }
+  .ach-home { padding: 12px !important; border-radius: 20px !important; }
+  .ach-home-title { font-size: 17px !important; line-height: 1.12 !important; }
+  .ach-home-sub { font-size: 10px !important; line-height: 1.35 !important; margin-top: 4px !important; }
+  .ach-home .w-14.h-14 { width: 46px !important; height: 46px !important; border-radius: 15px !important; font-size: 19px !important; }
+  .ach-home > .relative.z-10.mt-4 { margin-top: 10px !important; }
+  .ach-home .mt-3 { margin-top: 7px !important; }
+  #search { min-height: 42px; }
+  #vehicleList { padding-top: 10px !important; padding-bottom: calc(8rem + env(safe-area-inset-bottom)) !important; }
+  #vehicleList > .card { padding: 12px !important; border-radius: 19px !important; }
+  #vehicleList > .card .w-14.h-14 { width: 50px !important; height: 50px !important; }
+  #vehicleList > .card .font-bold.tracking-wide { font-size: 14px; }
+  #vehicleList > .card p.text-sm { font-size: 12px; line-height: 1.35; }
+  @media (max-width: 380px) {
+    #listView > header { padding-left: 10px !important; padding-right: 10px !important; }
+    #achievementHomeCard { margin-top: 6px !important; }
+    .ach-home { padding: 10px !important; }
+    #vehicleList > .card { padding: 10px !important; }
+  }

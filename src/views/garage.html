@@ -1,0 +1,68 @@
+<!-- LIST VIEW -->
+<div id="listView">
+  <header class="relative z-40 bg-[#0a0a0a]/95 backdrop-blur-xl border-b border-white/5 px-3 pt-3 pb-2">
+    <div class="flex items-center justify-between">
+      <div>
+        <h1 id="garajimDeveloperTapTarget" class="text-2xl font-extrabold tracking-tight" aria-label="Garajım"><span class="text-white">Garaj</span><span class="text-red-500">ım</span></h1>
+        <p class="text-xs text-slate-500 mt-0.5" id="stats">0 araç</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="toggleNotifPanel()" id="notifBtn" title="Bildirimler" class="relative w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-400 text-sm">
+          <i class="fa-solid fa-bell"></i>
+          <span id="notifBadge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold text-white flex items-center justify-center" style="background:var(--accent)">0</span>
+        </button>
+        <button onclick="achievementOpen('all')" title="Rozetlerim" aria-label="Rozetlerim" class="relative w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-amber-300 text-sm"><i class="fa-solid fa-medal"></i><span id="achievementHeaderCount" class="hidden absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full text-[9px] font-extrabold items-center justify-center" style="background:linear-gradient(135deg,#e8c67d,#b9873f);color:#1b1710"></span></button>
+        <button onclick="openSettings()" title="Ayarlar" class="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-400 text-sm">
+          <i class="fa-solid fa-gear"></i>
+        </button>
+        <input id="importFile" type="file" accept=".json" class="hidden" onchange="importData(event)">
+        <button onclick="openAddModal()" class="btn-red text-white px-4 py-2.5 rounded-2xl font-semibold flex items-center gap-2 text-sm">
+          <i class="fa-solid fa-plus"></i><span>Ekle</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="miniStats" class="mt-2 grid grid-cols-3 gap-2 hidden">
+      <div class="bg-white/5 rounded-xl px-2 py-2 text-center border border-white/5">
+        <p class="text-[9px] leading-tight text-slate-500 uppercase tracking-normal whitespace-nowrap">Toplam KM</p>
+        <p class="text-sm font-bold" id="statTotalKm">0</p>
+      </div>
+      <div class="bg-white/5 rounded-xl px-2 py-2 text-center border border-white/5">
+        <p class="text-[9px] leading-tight text-slate-500 uppercase tracking-normal whitespace-nowrap">Uyarı</p>
+        <p class="text-sm font-bold text-amber-400" id="statAlerts">0</p>
+      </div>
+      <div class="bg-white/5 rounded-xl px-2 py-2 text-center border border-white/5">
+        <p class="text-[9px] leading-tight text-slate-500 uppercase tracking-normal whitespace-nowrap">Toplam Masraf</p>
+        <p class="text-sm font-bold text-accent" id="statCost">0 ₺</p>
+      </div>
+    </div>
+
+    <div id="achievementHomeCard" class="mt-2"></div>
+    <div class="mt-2 relative">
+      <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-sm"></i>
+      <input id="search" oninput="renderList()" type="text" placeholder="Plaka, marka veya model ara..."
+             class="w-full bg-white/5 border border-white/10 rounded-2xl py-3 pl-10 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-red-500/50">
+    </div>
+
+    <!-- Filtreler -->
+    <div class="mt-2 flex gap-2 overflow-x-auto pb-1" id="filterBar">
+      <button onclick="setFilter('all')" class="filter-btn active px-3 py-1.5 rounded-full text-xs font-medium border border-white/10 bg-white/5 whitespace-nowrap">Tümü</button>
+      <button onclick="setFilter('alert')" class="filter-btn px-3 py-1.5 rounded-full text-xs font-medium border border-white/10 bg-white/5 whitespace-nowrap">Uyarı Olanlar</button>
+      <button onclick="setFilter('month')" class="filter-btn px-3 py-1.5 rounded-full text-xs font-medium border border-white/10 bg-white/5 whitespace-nowrap">Bu Ay Masraf</button>
+    </div>
+  </header>
+
+  <main class="px-4 py-3 space-y-2 pb-32" id="vehicleList"></main>
+
+  <div id="emptyState" class="hidden flex-col items-center justify-center pt-20 px-8 text-center">
+    <div class="w-28 h-28 rounded-3xl flex items-center justify-center mb-6 border border-white/10 insight-card">
+      <i class="fa-solid fa-car text-5xl text-accent opacity-80"></i>
+    </div>
+    <h2 class="text-xl font-bold">Garajın seni bekliyor</h2>
+    <p class="text-slate-500 text-sm mt-2 leading-relaxed">İlk aracını ekle · bakım planını kur<br>90 günlük maliyet tahminini gör</p>
+    <div class="mt-6 flex flex-col gap-2 w-full max-w-xs">
+      <button onclick="openAddModal()" class="btn-red text-white px-8 py-3.5 rounded-2xl font-semibold">+ İlk Aracı Ekle</button>
+      <p class="text-[11px] text-slate-600">Fotoğraf, sigorta, lastik ve yakıt takibi tek yerde</p>
+    </div>
+  </div>
+</div>

@@ -48,6 +48,6 @@ const day=n=>new Date(Date.now()-n*864e5).toISOString();
  const c4={}; const w4=await mk({garaj_v4:veh,garaj_rides:many},c4); w4.eval("ride.pendingSummary={id:'new',vehicleId:'v1',date:new Date().toISOString(),dist:2000,time:200,avg:36,max:60,pts:[]}; rideKeepSummary()");
  ok(JSON.parse(w4.localStorage.getItem('garaj_rides')).length===61,'61. sürüş kaydedilince eskiler silinmedi (eski sınır 40)');
  // tasarım katmanı
- const css=w4.document.querySelector('style').textContent; ok(css.includes('PREMIUM KATMAN')&&css.includes('#bottomNav'),'premium CSS katmanı yüklendi');
+ const css=require('./helpers/read-app-source').readAppCss(pth.join(__dirname,'..','www')); ok(css.includes('PREMIUM KATMAN')&&css.includes('#bottomNav'),'premium CSS katmanı yüklendi');
  process.exit(process.exitCode||0);
 })();

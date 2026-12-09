@@ -96,6 +96,10 @@ Garajım, kişisel araç verilerini öncelikle cihazındaki uygulama depolaması
 
 Yedekleme kapsamı dışa aktarma türüne göre değişir. Telefonu değiştirmeden, uygulama verilerini temizlemeden veya uygulamayı kaldırmadan önce manuel yedek al ve dosyayı cihaz dışında güvenli bir yere kopyala.
 
+## İsteğe bağlı Google Drive yedekleme
+
+Garajım varsayılan olarak yerel çalışır. Ayarlar içinden Google Drive'a bağlanmak ve ardından **anlık eşitlemeyi ayrıca açmak** isteğe bağlıdır. Açık olduğunda cihazdaki kayıtlar tek bir `Garajim-Senkron.json` dosyasına eşitlenebilir; günlük/haftalık veya seçilen aralıkla tarihli tam yedekler de saklanır. Eşitleme kapalıyken yerel kayıtlar kaynak olarak kalır ve Drive dosyası güncellenmez. Drive yedeği araç verileri ve sürüş GPS noktaları içerebilir; ilk aktarımda bu veri hareketini onaylaman gerekir. Google Cloud OAuth yapılandırması ve sınırlar için [Google Drive yedekleme rehberi](docs/GOOGLE_DRIVE_YEDEKLEME.md).
+
 ## Bilmen gerekenler
 
 Garajım araç yönetimi ve sürüş kaydı için yardımcı bir uygulamadır; araç elektronik kontrol ünitesine/OBD-II sistemine bağlanmaz. Hız ve konum değerleri GPS kalitesine, cihaza ve çevre koşullarına bağlıdır. Navigasyon için internet gerekir; canlı trafik bilgisi sunulmaz. Harita ve rota sağlayıcılarının herkese açık uç noktaları hizmet garantisi vermez.
@@ -129,16 +133,22 @@ Depo kökünde sırasıyla çalıştır:
 npm run build:web
 npm test</code></pre>
 
+Kaynak `index.html` artık ekranların doğrudan yazıldığı tam bir sayfa değil; `src/views/` içindeki HTML parçalarını birleştiren bir kabuk/template dosyasıdır. CSS kaynakları `src/css/` altında tutulur. Önizleme veya paketleme için `npm run build:web` çalıştır; açılabilir, çevrimdışı WebView sayfası `www/index.html` konumunda üretilir. Kök `index.html` dosyasını doğrudan açmak include direktiflerini çözmez.
+
 GitHub Actions kilitli bağımlılık listesini kurar, yerel web paketini oluşturur ve otomatik kontrolleri çalıştırır. Başarısız testte APK adımlarına geçilmez. Normal derlemeler iki APK'yı süreli Actions Artifacts olarak sunar. `vMAJOR.MINOR.PATCH` etiketi ise testler ve imzalı Android derlemesi başarılı olduktan sonra iki APK'yı SHA-256 özetiyle GitHub Release'e yükler. Telefon ve saat `versionCode`/`versionName` değerleri aynı sürümden üretilir. Kaynak testleri gerçek cihaz GPS'i, izinleri, pil davranışını ve ekran kullanımını doğrulamaz.
 
 ### Kaynak yapısı
 
 | Alan | İçerik |
 |---|---|
-| index.html, src/js/ | Telefon arayüzü ve garaj, bakım, yedekleme, sürüş, navigasyon, Studio ve başarım özellikleri |
+| `index.html` | Tema ilk çizim ayarı, sayfa metadata'sı, CSS bağlantıları, görünüm include listesi ve classic script sırası |
+| `src/views/` | Garaj, sosyal, Studio, sürüş haritası, modallar, navigasyon ve onboarding için HTML parçaları |
+| `src/css/` | Temel tasarım kuralları, bileşenler, temalar, rozetler, garaj, keşif ve Studio stilleri |
+| `src/js/` | Telefon arayüzü, veri yönetimi, yedek güvenliği ve isteğe bağlı Google Drive eşitlemesi dahil uygulama davranışları |
+| `scripts/assemble-html.js` | Kaynak HTML parçalarını güvenli doğrulamalarla build/test sırasında birleştirir |
 | native-android/ | Capacitor Android köprüsü, sürüş foreground servisi, medya kontrolü, widget, hatırlatma ve Wear OS bağlantısı |
 | native-wear/ | Wear OS arayüzü, sürüş kontrolleri ve mini rota çizimi |
-| build-web.js | Web kaynaklarını derlemeye ve gerekli arayüz kütüphanelerini yerel pakete koymaya hazırlar |
+| `build-web.js` | HTML şablonunu birleştirir; CSS ve gerekli arayüz kütüphanelerini çevrimdışı pakete koyar |
 | package.json / package-lock.json | Doğrudan bağımlılıkları ve tekrarlanabilir kurulum için sabitlenmiş sürümleri tanımlar |
 | scripts/ci-version.py | Telefon ve Wear OS APK sürüm numaralarını tek kaynaktan üretir |
 | .github/workflows/build-apk.yml | Testleri çalıştırır, telefon ve Wear OS sürümlerini eşitler, iki APK'yı derler ve etiketli sürümlerde GitHub Release yayımlar |

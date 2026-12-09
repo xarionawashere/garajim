@@ -2,7 +2,8 @@
 const fs = require('fs');
 const path = require('path');
 const root = path.dirname(process.argv[2]);
-const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const { readIndexWithAppSource } = require('./helpers/read-app-source');
+const html = readIndexWithAppSource(root);
 const ride = fs.readFileSync(path.join(root, 'src/js/ride-session.js'), 'utf8');
 const settings = fs.readFileSync(path.join(root, 'src/js/settings.js'), 'utf8');
 let failures = 0;
