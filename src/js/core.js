@@ -417,6 +417,13 @@ let vehicles = JSON.parse(localStorage.getItem('garaj_v4') || '[]');
   function persist() {
     try {
       localStorage.setItem('garaj_v4', JSON.stringify(vehicles));
+      // Fallback hook: if a WebView prevents the generic Storage observer from being installed,
+      // explicit vehicle saves still enqueue the current bundle for the opt-in Drive sync.
+      try {
+        if (window.GarajimDrive && typeof window.GarajimDrive.queueSync === 'function') {
+          window.GarajimDrive.queueSync('vehicle-persist');
+        }
+      } catch (e) {}
       syncNative();
       runAutoBackup(false);
       updateNotifBadge();
