@@ -9,7 +9,7 @@ const pkg = fs.readFileSync(path.join(root, 'package.json'), 'utf8');
 let failures = 0;
 function check(ok, name) { console.log((ok ? 'PASS ' : 'FAIL ') + name); if (!ok) failures++; }
 function indexOf(haystack) { return xml.indexOf(haystack); }
-function buttonTag(id) { return xml.match(new RegExp('<Button\\b[^>]*android:id="@\+id/' + id + '"[^>]*/>')); }
+function buttonTag(id) { return xml.match(new RegExp('<Button\\b[^>]*android:id="@\\+id/' + id + '"[^>]*/>')); }
 const vehicle = indexOf('android:id="@+id/btnVehicle"');
 const metrics = indexOf('android:id="@+id/wearMetrics"');
 const toggle = indexOf('android:id="@+id/btnToggle"');
