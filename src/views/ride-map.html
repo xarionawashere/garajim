@@ -1,0 +1,113 @@
+<!-- SÜRÜŞ (HARİTA) -->
+<div id="rideView" class="hidden fixed left-0 right-0 top-0 z-[55]" style="bottom:calc(72px + env(safe-area-inset-bottom));background:#0a0a0a">
+  <div id="rideMap" style="position:absolute;inset:0"></div>
+  <canvas id="rideWeatherFx" class="absolute inset-0 z-[450] pointer-events-none" style="width:100%;height:100%"></canvas>
+  <div id="rideWeatherChip" class="hidden absolute left-3 z-[520] pointer-events-none" style="top:calc(4.5rem + env(safe-area-inset-top))">
+    <div class="inline-flex items-center gap-1.5 rounded-full bg-black/70 border border-white/15 backdrop-blur-xl px-2.5 py-1 text-[11px] text-white">
+      <span id="rideWeatherIcon">🌦</span>
+      <span id="rideWeatherTxt">Hava…</span>
+    </div>
+  </div>
+  <div id="rideMapAttribution" class="absolute left-2 z-[510] pointer-events-auto rounded-lg bg-black/55 px-2 py-1 text-[9px] leading-tight text-slate-200 backdrop-blur-sm" style="bottom:190px">
+    <a id="rideMapAttributionLink" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
+  </div>
+
+  <!-- Konum izni / yükleme örtüsü -->
+  <div id="rideGate" class="absolute inset-0 z-[600] hidden flex flex-col items-center justify-center px-8 text-center bg-black/85 backdrop-blur-md">
+    <div class="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mb-4">
+      <i id="rideGateIcon" class="fa-solid fa-location-crosshairs text-2xl text-accent"></i>
+    </div>
+    <h2 id="rideGateTitle" class="text-lg font-bold text-white">Konum bekleniyor</h2>
+    <p id="rideGateMsg" class="text-sm text-slate-400 mt-2 leading-relaxed">GPS açılıyor… Haritada konumun görünmesi için izin gerekli.</p>
+    <button id="rideGateBtn" onclick="rideRequestPermission()" class="mt-6 btn-red text-white px-6 py-3 rounded-2xl font-semibold hidden">İzin ver / Tekrar dene</button>
+  </div>
+
+  <!-- Üst bar -->
+  <div class="absolute left-0 right-0 top-0 z-[500] p-3 pt-[max(0.6rem,env(safe-area-inset-top))] pointer-events-none">
+    <div class="flex items-center justify-between gap-2 pointer-events-auto">
+      <div class="rounded-2xl border border-white/10 bg-black/70 backdrop-blur-xl px-3 py-2 flex items-center gap-2 min-w-0">
+        <span class="text-[11px] font-bold text-white whitespace-nowrap">Açık Dünya</span>
+        <span class="w-px h-3 bg-white/15"></span>
+        <span id="rideGpsDot" class="w-2 h-2 rounded-full bg-slate-500 shrink-0"></span>
+        <span id="rideGpsTxt" class="text-[10px] text-slate-400 truncate">GPS…</span>
+        <span class="w-px h-3 bg-white/15 shrink-0"></span>
+        <span id="rideWearDot" class="w-2 h-2 rounded-full bg-slate-500 shrink-0" title="Saat bağlantısı"></span>
+        <span id="rideWearTxt" class="text-[10px] text-slate-400 truncate max-w-[4.5rem]">Saat…</span>
+        <span class="w-px h-3 bg-white/15"></span>
+        <select id="rideVehicleSelect" onchange="rideSetVehicle(this.value)" class="bg-transparent text-[10px] text-white max-w-[110px] outline-none border-0 truncate">
+          <option value="">Araç seç</option>
+        </select>
+      </div>
+      <div class="flex gap-2">
+        <button id="rideToolsOpenBtn" type="button" onclick="rideToolsOpen()" class="w-10 h-10 rounded-xl bg-black/75 border border-white/10 text-white backdrop-blur-xl" title="Harita ve sürüş araçları" aria-label="Harita ve sürüş araçları">
+          <i class="fa-solid fa-ellipsis text-base"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Alt panel + sağ kontroller -->
+  <div id="ridePanel" class="absolute left-0 right-0 bottom-0 z-[500] p-3 pointer-events-none">
+    <div id="musCard" class="hidden pointer-events-auto mb-2 rounded-3xl border border-white/15 backdrop-blur-2xl shadow-2xl overflow-hidden" style="background:linear-gradient(135deg,rgba(var(--accent-rgb),.24),rgba(0,0,0,.9) 58%)">
+      <div class="flex items-center gap-3 p-3">
+        <button type="button" id="musArt" onclick="musApp()" class="w-14 h-14 rounded-2xl bg-white/10 bg-cover bg-center shrink-0 flex items-center justify-center text-xl text-white/70" title="Müzik uygulamasını aç"><i class="fa-solid fa-music"></i></button>
+        <div class="flex-1 min-w-0">
+          <div id="musTitle" class="text-[15px] font-bold text-white truncate leading-tight">—</div>
+          <div id="musArtist" class="text-xs text-slate-300 truncate">—</div>
+          <div class="h-1 rounded-full bg-white/10 mt-2 overflow-hidden"><div id="musBar" class="h-full rounded-full" style="width:0%;background:var(--accent);transition:width .8s linear"></div></div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="musCmd('prev')" class="w-10 h-10 rounded-full bg-white/10 text-white" title="Önceki"><i class="fa-solid fa-backward-step"></i></button>
+          <button type="button" id="musPlay" onclick="musCmd('toggle')" class="w-12 h-12 rounded-full text-white text-lg" style="background:var(--accent)" title="Oynat / duraklat"><i class="fa-solid fa-play"></i></button>
+          <button type="button" onclick="musCmd('next')" class="w-10 h-10 rounded-full bg-white/10 text-white" title="Sonraki"><i class="fa-solid fa-forward-step"></i></button>
+        </div>
+      </div>
+      <div id="musNote" class="hidden px-4 pb-3 -mt-1 text-[11px] text-slate-300"></div>
+    </div>
+    <div class="flex items-end justify-between mb-2">
+    <button id="rideMiniGauge" type="button" onclick="rideTogglePanel()" class="hidden pointer-events-auto relative w-[88px] h-[88px] rounded-full border border-white/15 backdrop-blur-xl shadow-2xl" style="background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.14),rgba(0,0,0,.78) 70%)" title="Göstergeyi aç">
+      <svg viewBox="0 0 88 88" class="absolute inset-0 -rotate-90" width="88" height="88">
+        <circle cx="44" cy="44" r="38" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="6"/>
+        <circle id="rideMiniArc" cx="44" cy="44" r="38" fill="none" stroke="var(--accent)" stroke-width="6" stroke-linecap="round" stroke-dasharray="238.8" stroke-dashoffset="238.8" style="transition:stroke-dashoffset .5s ease,stroke .3s"/>
+      </svg>
+      <span class="absolute inset-0 flex flex-col items-center justify-center">
+        <span id="rideMiniNum" class="text-[28px] font-extrabold leading-none text-white">—</span>
+        <span id="rideMiniUnit" class="text-[9px] text-slate-400 mt-0.5">km/sa</span>
+      </span>
+      <span id="rideMiniRec" class="hidden absolute top-1.5 right-2 w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></span>
+    </button>
+    <button id="musOrb" type="button" onclick="musToggleCard()" class="hidden pointer-events-auto relative w-[52px] h-[52px] rounded-full border border-white/20 backdrop-blur-xl shadow-xl bg-cover bg-center flex items-center justify-center text-white ml-2" style="background-color:rgba(0,0,0,.72)" title="Müzik"><i id="musOrbIcon" class="fa-solid fa-music text-base"></i><span id="musOrbRing" class="hidden absolute inset-0 rounded-full animate-pulse" style="box-shadow:0 0 0 2px var(--accent)"></span></button>
+    <div id="rideMapPrimaryControls" class="flex flex-col items-end gap-2 ml-auto pointer-events-auto">
+      <button type="button" onclick="rideRecenter()" class="w-11 h-11 rounded-full bg-black/75 border border-white/10 text-white backdrop-blur-xl shadow-lg" title="Konumuma dön" aria-label="Konumuma dön"><i class="fa-solid fa-location-crosshairs"></i></button>
+      <button type="button" id="rideNavPrimaryBtn" onclick="nvOpen()" class="w-11 h-11 rounded-full bg-black/80 border border-white/10 text-white backdrop-blur-xl shadow-lg" title="Navigasyon" aria-label="Navigasyon"><i class="fa-solid fa-diamond-turn-right"></i></button>
+    </div>
+    </div>
+    <div class="rounded-2xl border border-white/10 bg-black/75 backdrop-blur-xl overflow-hidden pointer-events-auto">
+      <button type="button" onclick="rideTogglePanel()" class="w-full flex justify-center py-1.5"><span class="w-10 h-1 rounded-full bg-white/25"></span></button>
+      <div id="ridePanelBody" class="px-3 pb-1">
+        <div class="flex items-end justify-between">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-slate-400">Anlık hız</div>
+            <div class="flex items-baseline gap-1"><span id="rideNow" class="text-5xl font-extrabold text-white leading-none">—</span><span class="text-sm text-slate-400" id="rideUnitLbl">km/sa</span></div>
+          </div>
+          <div class="text-right">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400">Ortalama</div>
+            <div class="flex items-baseline gap-1 justify-end"><span id="rideAvg" class="text-2xl font-bold text-accent leading-none">0.0</span><span class="text-xs text-slate-400" id="rideUnitLbl2">km/sa</span></div>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2 mt-3 text-center">
+          <div class="rounded-xl bg-white/5 py-2"><div id="rideDist" class="text-base font-bold text-white">0.00</div><div class="text-[10px] text-slate-400" id="rideDistLbl">km</div></div>
+          <div class="rounded-xl bg-white/5 py-2"><div id="rideTime" class="text-base font-bold text-white">00:00:00</div><div class="text-[10px] text-slate-400">süre</div></div>
+          <div class="rounded-xl bg-white/5 py-2"><div id="rideMax" class="text-base font-bold text-white">0</div><div class="text-[10px] text-slate-400">maks</div></div>
+        </div>
+      </div>
+      <div class="px-3 pb-3 pt-3">
+        <div class="flex gap-2">
+          <button id="rideStartBtn" onclick="rideToggle()" class="flex-1 py-3.5 rounded-2xl font-bold text-white text-sm" style="background:var(--accent)"><i class="fa-solid fa-play mr-2"></i><span id="rideStartTxt">Sürüşe Başla</span></button>
+          <button id="rideStopBtn" onclick="rideStopConfirm()" class="hidden px-5 py-3.5 rounded-2xl font-bold text-white bg-slate-700 text-sm"><i class="fa-solid fa-flag-checkered mr-1"></i>Bitir</button>
+        </div>
+        <p id="rideCamHint" class="text-[10px] text-slate-500 text-center mt-2">Kamera: takip</p>
+      </div>
+    </div>
+  </div>
+</div>

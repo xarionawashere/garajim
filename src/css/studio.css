@@ -1,0 +1,30 @@
+/* ---- GARAJIM STUDIO: kişisel araç tasarımı ve modifikasyon çalışma alanı ---- */
+  .studio-eyebrow{font-size:9px;letter-spacing:.22em;font-weight:850;color:var(--accent);text-transform:uppercase}
+  .studio-hero{position:relative;overflow:hidden;background:radial-gradient(circle at 85% 15%,rgba(var(--accent-rgb),.24),transparent 38%),linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.018));border:1px solid var(--border)}
+  .studio-panel{background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.018));border:1px solid var(--border);border-radius:22px}
+  .studio-muted{color:var(--muted)}
+  .studio-tab{white-space:nowrap;padding:10px 13px;border-radius:13px;font-size:11px;font-weight:800;color:var(--muted);border:1px solid transparent;background:transparent}
+  .studio-tab.active{color:var(--text);background:rgba(var(--accent-rgb),.15);border-color:rgba(var(--accent-rgb),.28)}
+  .studio-swatch{border:1px solid rgba(255,255,255,.18);border-radius:15px;padding:8px 7px 7px;text-align:left;background:rgba(255,255,255,.025);min-width:0;transition:transform .15s,border-color .15s}
+  .studio-swatch:active{transform:scale(.97)}
+  .studio-swatch.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 7px 20px rgba(var(--accent-rgb),.13)}
+  .studio-swatch-chip{height:35px;border-radius:9px;border:1px solid rgba(255,255,255,.12);margin-bottom:7px;position:relative}
+  .studio-swatch.active .studio-swatch-chip:after{content:'✓';position:absolute;right:5px;top:4px;color:white;font-size:12px;font-weight:900;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+  .studio-car-stage{overflow:hidden;border-radius:18px;background:radial-gradient(ellipse at 50% 80%,rgba(var(--accent-rgb),.12),transparent 52%),linear-gradient(155deg,#19212b,#0b1018 72%);border:1px solid rgba(255,255,255,.08)}
+  .studio-kpi{border:1px solid var(--border);background:rgba(255,255,255,.035);border-radius:16px;padding:12px;min-width:0}
+  .studio-field{width:100%;border:1px solid var(--border)!important;border-radius:13px;padding:11px 12px;font-size:12px;background:rgba(255,255,255,.045)!important;color:var(--text)!important;outline:none}
+  .studio-field:focus{border-color:rgba(var(--accent-rgb),.7)!important;box-shadow:0 0 0 3px rgba(var(--accent-rgb),.12)}
+  .studio-primary{background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#fff;font-weight:850;border-radius:14px;padding:12px 15px;font-size:12px;box-shadow:0 8px 25px rgba(var(--accent-rgb),.17)}
+  .studio-secondary{border:1px solid var(--border);background:rgba(255,255,255,.045);color:var(--text);font-weight:750;border-radius:14px;padding:11px 13px;font-size:11px}
+  .studio-part{border:1px solid var(--border);background:rgba(255,255,255,.035);border-radius:17px;padding:13px}
+  .studio-dot{width:7px;height:7px;border-radius:100%;display:inline-block;background:#8b95a5}
+  .studio-dot.planned{background:#d8ac64}.studio-dot.ordered{background:#7e9bc4}.studio-dot.installed{background:#6bb89a}
+  .studio-empty-dashed{border:1px dashed var(--border);border-radius:18px;background:rgba(255,255,255,.018)}
+  .studio-photo{width:100%;height:185px;object-fit:cover;display:block;border-radius:17px;background:#111820}
+  .studio-variant{border:1px solid var(--border);border-radius:15px;padding:10px;display:flex;gap:10px;align-items:center;text-align:left;background:rgba(255,255,255,.025);width:100%}
+  .studio-variant:active{transform:scale(.99)}
+  .studio-variant-color{width:36px;height:36px;border-radius:11px;border:1px solid rgba(255,255,255,.15);flex-shrink:0}
+  html.light .studio-hero{background:radial-gradient(circle at 85% 15%,rgba(var(--accent-rgb),.12),transparent 38%),linear-gradient(145deg,rgba(15,23,42,.035),rgba(15,23,42,.015))}
+  html.light .studio-car-stage{background:radial-gradient(ellipse at 50% 80%,rgba(var(--accent-rgb),.16),transparent 52%),linear-gradient(155deg,#e9edf2,#dfe5ec 72%)}
+  html.light .studio-field{background:rgba(255,255,255,.8)!important}
+  @media(min-width:430px){.studio-photo{height:218px}.studio-swatch-chip{height:42px}}

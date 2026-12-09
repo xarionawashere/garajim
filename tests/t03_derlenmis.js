@@ -70,13 +70,13 @@ w.parkDelete(); ok(ev("parkGet()")===null,'park silindi');
 // widget park eylemi
 w.__q('park'); w.garajimCheckAction(); await new Promise(r=>setTimeout(r,50)); ok(ev("parkGet()")!==null,'widget 🅿 tuşu park yerini kaydetti');
 // harita önbelleği
-ok(!/tileFetchStore|tileFromCache|TileLayer\.Cached/.test(fsx.readFileSync(path.join(__dirname,'..','index.html'),'utf8')),'uygulama OSM karesi için toplu özel önbellek indirmesi yapmıyor');
+ok(!/tileFetchStore|tileFromCache|TileLayer\.Cached/.test(require('./helpers/read-app-source').readIndexWithAppSource(path.join(__dirname,'..'))),'uygulama OSM karesi için toplu özel önbellek indirmesi yapmıyor');
 w.__rm=ev('ride.map'); fetched.length=0; ev("ride.map={getBounds:()=>({getWest:()=>28.99,getEast:()=>29.0,getNorth:()=>41.01,getSouth:()=>41.0}),getZoom:()=>15,__base:{_url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png'}}");
 await ev("rideSaveOfflineArea()"); ok(fetched.length===0,'OSM toplu çevrimdışı karo indirmesi devre dışı; rota için internet gerekir');
 ev('ride.map=__rm');
 // Tailwind kapsama
 w.eval("vehicles=[{id:'v1',plate:'34 ABC 123',brand:'Honda',model:'CB',km:1700,history:[{date:'2026-01-02',km:1000,desc:'x',cost:100,cat:'bakim'}],fuelLogs:[]}]"); w.showTab('garage'); w.openDetail('v1'); w.showTab('ride'); w.showTab('assistant'); w.showTab('social'); w.showTab('garage');
-const css=require('fs').readFileSync(require('path').join(__dirname,'..','www','vendor','tailwind.css'),'utf8'), inline=w.document.querySelector('style').textContent;
+const css=require('fs').readFileSync(require('path').join(__dirname,'..','www','vendor','tailwind.css'),'utf8'), inline=require('./helpers/read-app-source').readAppCss(path.join(__dirname,'..','www'));
 const toks=new Set(); w.document.querySelectorAll('[class]').forEach(e=>(e.getAttribute('class')||'').split(/\s+/).filter(Boolean).forEach(t=>toks.add(t)));
 const miss=[...toks].filter(t=>{const e=t.replace(/([^a-zA-Z0-9_-])/g,'\\$1'); return !css.includes('.'+e)&&!inline.includes('.'+t)&&!/\[|^(theme-opt|remind-opt|fa-|fas|far|fab|leaflet|ride-|map-|post-|seg|btn|card|status|tab|glass|modal|slide|score|insight|progress|lock|pin|on-photo|shake|text-accent|bg-accent|border-accent|from-|to-)/.test(t)});
 console.log('DOM sınıfı:',toks.size,'· CSS karşılığı olmayan (özel olmayan):',miss.length?miss.join(' '):'yok');

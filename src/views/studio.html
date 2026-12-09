@@ -1,0 +1,74 @@
+<!-- GARJIM STUDIO / eski Asistan alanının yerine araç tasarım ve proje merkezi -->
+<div id="assistantView" class="hidden">
+  <header class="sticky top-0 z-40 bg-[#0a0a0a]/95 backdrop-blur-xl border-b border-white/5 px-4 pt-3 pb-3">
+    <div class="flex items-center justify-between gap-3 max-w-lg mx-auto">
+      <div class="min-w-0">
+        <div class="studio-eyebrow mb-1">BUILD YOUR MACHINE</div>
+        <h1 class="text-2xl font-extrabold tracking-tight">Garajım <span class="text-accent">Studio</span></h1>
+        <p class="text-[11px] text-slate-500 mt-0.5">Tasarımını kur · projenin kontrolü sende</p>
+      </div>
+      <button onclick="studioOpenSetup()" class="studio-primary shrink-0 flex items-center gap-2"><i class="fa-solid fa-plus"></i><span>Yeni proje</span></button>
+    </div>
+  </header>
+
+  <main class="px-4 pt-4 pb-32 space-y-4 max-w-lg mx-auto" id="studioRoot">
+    <section id="studioWelcome" class="hidden space-y-4">
+      <div class="studio-hero rounded-3xl p-5">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex-1 min-w-0">
+            <div class="studio-eyebrow mb-2">PERSONAL BUILD LAB</div>
+            <h2 class="text-2xl leading-tight font-extrabold">Hayalindeki aracı<br>bir projeye dönüştür.</h2>
+            <p class="text-xs studio-muted mt-3 leading-relaxed">Fotoğrafını ekle, renk kombinasyonlarını dene, parçalarını ve bütçeni tek bir çalışma alanında yönet.</p>
+          </div>
+          <div class="w-20 h-20 rounded-2xl flex items-center justify-center shrink-0" style="background:rgba(var(--accent-rgb),.12);border:1px solid rgba(var(--accent-rgb),.2)"><i class="fa-solid fa-car-side text-4xl text-accent"></i></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2 mt-5">
+          <button class="studio-primary" onclick="studioOpenSetup()"><i class="fa-solid fa-camera mr-1.5"></i> Fotoğrafla / manuel</button>
+          <button class="studio-secondary" onclick="studioScrollGarageChoices()"><i class="fa-solid fa-warehouse mr-1.5"></i> Garajımdan seç</button>
+        </div>
+      </div>
+      <div id="studioGarageChoices" class="studio-panel p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2"><div><h3 class="font-extrabold text-sm">Garajındaki araçlardan başla</h3><p class="text-[10px] studio-muted mt-1">Kayıtlı araç bilgilerini tekrar girmek zorunda değilsin.</p></div><span class="text-[10px] px-2 py-1 rounded-lg bg-white/5" id="studioGarageCount">0 araç</span></div>
+        <div id="studioGarageChoicesList" class="space-y-2"></div>
+      </div>
+      <div class="studio-empty-dashed p-4 flex gap-3 items-start">
+        <i class="fa-solid fa-shield-halved text-accent mt-0.5"></i>
+        <div><p class="text-xs font-bold">Hızlı listede bulamazsan da devam edebilirsin</p><p class="text-[10px] studio-muted leading-relaxed mt-1">Marka yazınca yaygın modeller önerilir; listede olmayanı yine kendin yazabilirsin. Fotoğrafın bu cihazda saklanır; Studio sahte parça uyumluluğu veya gerçek dışı fiyat iddiasında bulunmaz.</p></div>
+      </div>
+    </section>
+
+    <section id="studioSetupForm" class="hidden studio-panel p-4 space-y-4">
+      <div class="flex items-center justify-between gap-3"><div><div class="studio-eyebrow">NEW BUILD</div><h2 class="text-lg font-extrabold mt-1">Araç profili oluştur</h2><p class="text-[11px] studio-muted mt-1">Plaka zorunlu değil. Fotoğrafı sonra da ekleyebilirsin.</p></div><button onclick="studioCloseSetup()" class="w-9 h-9 rounded-xl bg-white/5 border border-white/10"><i class="fa-solid fa-xmark"></i></button></div>
+      <label class="block">
+        <span class="text-[11px] font-bold studio-muted block mb-2">Araç fotoğrafı <span class="font-normal">(isteğe bağlı)</span></span>
+        <div class="studio-empty-dashed p-3 flex items-center gap-3">
+          <div id="studioSetupPhotoPreview" class="w-16 h-16 rounded-xl flex items-center justify-center overflow-hidden shrink-0" style="background:rgba(255,255,255,.04)"><i class="fa-solid fa-camera text-xl studio-muted"></i></div>
+          <div class="min-w-0 flex-1"><p class="text-xs font-bold">Kendi aracının fotoğrafını kullan</p><p class="text-[10px] studio-muted mt-1">JPG, PNG veya WebP · cihaz içinde küçültülür</p></div>
+          <span class="studio-secondary shrink-0">Seç</span>
+          <input id="studioSetupPhoto" type="file" accept="image/*" capture="environment" class="hidden" onchange="studioPickSetupPhoto(event)">
+        </div>
+      </label>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="text-[11px] font-bold studio-muted">Marka *<input id="studioSetupBrand" list="studioBrandSuggestions" oninput="studioUpdateModelSuggestions()" class="studio-field mt-1.5" maxlength="60" placeholder="BMW" required></label>
+        <label class="text-[11px] font-bold studio-muted">Model *<input id="studioSetupModel" list="studioModelSuggestions" onfocus="studioUpdateModelSuggestions()" class="studio-field mt-1.5" maxlength="60" placeholder="M4" required></label>
+        <label class="text-[11px] font-bold studio-muted">Model yılı<input id="studioSetupYear" class="studio-field mt-1.5" type="number" min="1950" max="2035" placeholder="2024"></label>
+        <label class="text-[11px] font-bold studio-muted">Kasa tipi<select id="studioSetupBody" class="studio-field mt-1.5"><option value="Sedan">Sedan</option><option value="Hatchback">Hatchback</option><option value="Coupe">Coupe</option><option value="SUV">SUV</option><option value="Station wagon">Station wagon</option><option value="Motosiklet">Motosiklet</option><option value="Diğer">Diğer</option></select></label>
+        <label class="text-[11px] font-bold studio-muted col-span-2">Proje adı <span class="font-normal">(isteğe bağlı)</span><input id="studioSetupTitle" class="studio-field mt-1.5" maxlength="70" placeholder="Örn. OEM+ günlük build"></label>
+      </div>
+      <datalist id="studioBrandSuggestions"><option value="Audi"></option><option value="BMW"></option><option value="Citroën"></option><option value="Dacia"></option><option value="Fiat"></option><option value="Ford"></option><option value="Honda"></option><option value="Hyundai"></option><option value="Kia"></option><option value="Land Rover"></option><option value="Mazda"></option><option value="Mercedes-Benz"></option><option value="MG"></option><option value="MINI"></option><option value="Nissan"></option><option value="Opel"></option><option value="Peugeot"></option><option value="Renault"></option><option value="SEAT"></option><option value="Škoda"></option><option value="Suzuki"></option><option value="Tesla"></option><option value="TOGG"></option><option value="Toyota"></option><option value="Volkswagen"></option><option value="Volvo"></option></datalist>
+      <datalist id="studioModelSuggestions"></datalist>
+      <p class="text-[9px] studio-muted -mt-1">Hızlı model listesi yaygın seçenekler içindir; tüm donanımları veya üretim yıllarını temsil etmez.</p>
+      <div class="flex gap-2"><button onclick="studioCloseSetup()" class="studio-secondary flex-1">Vazgeç</button><button onclick="studioCreateProject()" class="studio-primary flex-1"><i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i>Studio'yu oluştur</button></div>
+      <p id="studioSetupHint" class="text-[10px] studio-muted leading-relaxed"></p>
+    </section>
+
+    <section id="studioDashboard" class="hidden space-y-4">
+      <div class="flex items-center gap-2">
+        <div class="flex-1 min-w-0"><label for="studioProjectSelect" class="studio-eyebrow block mb-1.5">ACTIVE BUILD</label><select id="studioProjectSelect" class="studio-field font-bold" onchange="studioSelectProject(this.value)"></select></div>
+        <button onclick="studioShareBuild()" class="studio-secondary mt-5 w-11 h-11 flex items-center justify-center" title="Projeyi paylaş"><i class="fa-solid fa-arrow-up-from-bracket"></i></button>
+        <button onclick="studioExportProject()" class="studio-secondary mt-5 w-11 h-11 flex items-center justify-center" title="Proje yedeği"><i class="fa-solid fa-download"></i></button>
+      </div>
+      <div id="studioProjectContent"></div>
+    </section>
+  </main>
+</div>

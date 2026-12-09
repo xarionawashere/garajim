@@ -69,7 +69,7 @@ ok(!w.document.getElementById('rideStatsModal').classList.contains('hidden')&&sh
 ev("localStorage.setItem('garaj_ride_settings',JSON.stringify({unit:'mph'}))"); w.rideStatsOpen('week'); ok(w.document.getElementById('rideStatsBody').innerHTML.includes('mi'),'mph biriminde mil gösteriliyor');
 w.localStorage.setItem('garaj_rides','[]'); w.rideStatsOpen('week'); ok(w.document.getElementById('rideStatsBody').textContent.includes('Henüz kayıtlı sürüş yok'),'sürüş yokken boş durum mesajı');
 // Tailwind kapsama
-const css=fsx.readFileSync(require('path').join(__dirname,'..','www','vendor','tailwind.css'),'utf8'), inl=w.document.querySelector('style').textContent;
+const css=fsx.readFileSync(require('path').join(__dirname,'..','www','vendor','tailwind.css'),'utf8'), inl=require('./helpers/read-app-source').readAppCss(pth.join(__dirname,'..','www'));
 w.rideStatsOpen('year'); w.openDetail('v1');
 const toks=new Set(); w.document.querySelectorAll('[class]').forEach(e=>(e.getAttribute('class')||'').split(/\s+/).filter(Boolean).forEach(t=>toks.add(t)));
 const miss=[...toks].filter(t=>{const e=t.replace(/([^a-zA-Z0-9_-])/g,'\\$1');return !t.includes('[')&&!css.includes('.'+e)&&!inl.includes('.'+t)&&!/^(theme-opt|remind-opt|fa-|fas|far|fab|leaflet|ride-|map-|seg|btn|card|status|tab|glass|modal|slide|score|insight|progress|lock|pin|text-accent|bg-accent|border-accent|from-|to-)/.test(t)});

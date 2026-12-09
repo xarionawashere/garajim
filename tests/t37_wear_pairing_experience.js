@@ -2,7 +2,8 @@
 const fs = require('fs');
 const path = require('path');
 const root = path.dirname(process.argv[2]);
-const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const { readIndexWithAppSource } = require('./helpers/read-app-source');
+const html = readIndexWithAppSource(root);
 const settings = fs.readFileSync(path.join(root, 'src/js/settings.js'), 'utf8');
 const wearLayout = fs.readFileSync(path.join(root, 'native-wear/src/main/res/layout/activity_wear.xml'), 'utf8');
 const wear = fs.readFileSync(path.join(root, 'native-wear/src/main/java/com/garajim/wear/WearMainActivity.java'), 'utf8');

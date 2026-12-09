@@ -1,6 +1,7 @@
 // Garajım: tüm dış bağımlılıkları (Tailwind, FontAwesome, Chart.js, jsPDF, Leaflet, Tesseract, Inter)
 // www/vendor altına gömer ve index.html'i yerel yollara çevirir -> uygulama internetsiz açılır.
 const fs = require('fs'), path = require('path'), cp = require('child_process');
+const { assembleHtml } = require('./scripts/assemble-html');
 const OUT = 'www', V = path.join(OUT, 'vendor');
 const nm = p => path.join('node_modules', p);
 
@@ -15,8 +16,10 @@ function copyDir(src, dst, filter) {
 
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(V, { recursive: true });
-// App JavaScript modules are copied alongside www/index.html and loaded as classic scripts.
+// App JavaScript and CSS stay as local assets beside the generated index.html.
+// Classic scripts remain classic scripts: the existing WebView/global API load order is preserved.
 copyDir(path.join('src', 'js'), path.join(OUT, 'src', 'js'));
+copyDir(path.join('src', 'css'), path.join(OUT, 'src', 'css'));
 
 // --- JS kütüphaneleri
 copy(nm('chart.js/dist/chart.umd.js'), path.join(V, 'chart.umd.min.js'));
@@ -58,7 +61,7 @@ cp.execSync(`npx tailwindcss -c tailwind.config.js -i tw-input.css -o ${path.joi
 
 // --- index.html -> yerel yollar
 // Keep exact substitutions stable when the source checkout uses Windows CRLF.
-let h = fs.readFileSync('index.html', 'utf8').replace(/\r\n/g, '\n');
+let h = assembleHtml(process.cwd()).replace(/\r\n/g, '\n');
 function sub(from, to) {
   if (!h.includes(from)) throw new Error('index.html içinde bulunamadı: ' + from);
   h = h.replace(from, to);
@@ -71,7 +74,7 @@ sub('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.a
 sub('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', 'vendor/leaflet/leaflet.css');
 sub('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js', 'vendor/leaflet/leaflet.js');
 sub('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js', 'vendor/tesseract.min.js');
-sub("@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');", "@import url('vendor/fonts/inter.css');");
+sub('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">', '<link rel="stylesheet" href="vendor/fonts/inter.css">');
 // Tesseract yolları (worker içinde çözülebilmesi için mutlak URL)
 sub('</head>', `<script>window.TESS_OPTS={workerPath:new URL('vendor/tesseract/worker.min.js',location.href).href,corePath:new URL('vendor/tesseract/core',location.href).href,langPath:new URL('vendor/tesseract/lang',location.href).href};</script>\n<link rel="stylesheet" href="vendor/tailwind.css">\n</head>`);
 
