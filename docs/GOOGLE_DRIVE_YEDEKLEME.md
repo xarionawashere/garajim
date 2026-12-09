@@ -24,7 +24,7 @@ Bu belge, Garajım Android uygulamasındaki isteğe bağlı Google Drive katman�
 
 Drive'dan indirilen dosya mevcut JSON içe aktarma doğrulamalarını kullanır. Araç listesi yedekten gelir; sürüşler kimlik ile birleştirilir ve cihazdaki mevcut sürüşler korunur. Studio projeleri ve ek sürüş kayıtları desteklenen birleştirme kurallarıyla alınır. Bu, kasıtlı bir veri-koruma politikasıdır; yerel verileri Drive dosyasının her alanıyla körlemesine silip değiştiren bir klonlama işlemi değildir.
 
-Tam JSON; araç profilleri, bakım/masraf kayıtları, sürüş geçmişi ve varsa GPS rota noktaları, park bilgisi, Studio projeleri ve desteklenen ayarları içerebilir. Drive kopyası ayrı uygulama katmanı şifrelemesiyle sarılmaz; yükleme HTTPS üzerinden Google Drive'a gider ve Google hesabı erişimiyle korunur. İlk aktarım onayında bu veri aktarımına dikkat et.
+Tam JSON; araç profilleri, bakım/masraf kayıtları, sürüş geçmişi ve varsa GPS rota noktaları, park bilgisi, Studio projeleri ve desteklenen ayarları içerebilir. Google Drive entegrasyonundaki tam JSON kuyruk sınırı 20 MB'dır; sınır aşılırsa güncel yedek Drive'a gönderilmez ve eski yerel kuyruk yeni kayıt olarak kullanılmaz. Fotoğraf boyutlarını azalt veya yerel JSON dışa aktarımını kullan. Drive kopyası ayrı uygulama katmanı şifrelemesiyle sarılmaz; yükleme HTTPS üzerinden Google Drive'a gider ve Google hesabı erişimiyle korunur. İlk aktarım onayında bu veri aktarımına dikkat et.
 
 ## Google Cloud kurulumu (dağıtım için gerekli)
 
