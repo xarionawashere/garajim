@@ -192,6 +192,7 @@ function backupReadJson(key) {
         if (bundle && raw.extras != null && (typeof raw.extras !== 'object' || Array.isArray(raw.extras))) throw new Error('Yedekteki ek veriler bölümü geçersiz');
         const rides = bundle && Array.isArray(raw.rides) ? raw.rides : [];
         if (!confirm(data.length + ' araç' + (rides.length ? ' ve ' + rides.length + ' sürüş' : '') + ' yüklenecek. Araç listen yenisiyle değişir; cihazdaki kayıtlı sürüşlerin korunur. Devam?')) {
+          backupOperationStatus('', 'Geri yükleme iptal edildi; mevcut veriler değişmedi.');
           if (window.GarajimDrive && typeof window.GarajimDrive.finishImport === 'function') { try { window.GarajimDrive.finishImport(false); } catch (e) {} }
           return;
         }
@@ -269,6 +270,7 @@ function backupReadJson(key) {
           (recovery.length ? ' · ' + recovery.join(' + ') : ''));
         if (window.GarajimDrive && typeof window.GarajimDrive.finishImport === 'function') { try { window.GarajimDrive.finishImport(true); } catch (e) {} }
       } catch (error) {
+        backupOperationStatus('error', 'Geri yükleme tamamlanamadı. Mevcut veriler korunmaya çalışıldı.');
         if (storageSnapshot !== null) {
           vehicles = vehiclesBefore;
           try { if (ride) ride.pendingSummary = pendingRideBefore; } catch (e) {}
@@ -295,6 +297,7 @@ function backupReadJson(key) {
       }
     };
     r.onerror = () => {
+      backupOperationStatus('error', 'Yedek dosyası okunamadı. Erişimini kontrol edip tekrar dene.');
       if (window.GarajimDrive && typeof window.GarajimDrive.finishImport === 'function') { try { window.GarajimDrive.finishImport(false); } catch (e) {} }
       alert('Yedek dosyası okunamadı');
     };
