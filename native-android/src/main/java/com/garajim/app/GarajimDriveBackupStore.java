@@ -277,6 +277,12 @@ final class GarajimDriveBackupStore {
             if ("CONFLICT".equals(sync.optString("code"))) markConflict(app, true);
             return sync;
         }
+        // The queue may have been invalidated while a network operation was in flight.
+        // Never take a dated backup from a snapshot that was superseded during that run.
+        if (p.getBoolean(KEY_STAGE_INVALID, false)) {
+            return errorResult("STAGE_INVALID", p.getString(KEY_STAGE_INVALID_REASON,
+                "Yerel tam yedek değişti; eski kuyruktan tarihli yedek oluşturulmadı."));
+        }
 
         int days = p.getInt(KEY_INTERVAL_DAYS, 7);
         long last = p.getLong(KEY_LAST_SNAPSHOT, 0L);
@@ -301,6 +307,10 @@ final class GarajimDriveBackupStore {
         Context app = context.getApplicationContext();
         validateBackup(json);
         SharedPreferences p = prefs(app);
+        if (p.getBoolean(KEY_STAGE_INVALID, false)) {
+            return errorResult("STAGE_INVALID", p.getString(KEY_STAGE_INVALID_REASON,
+                "En yeni yerel tam yedek geçersiz; eski kuyruk Drive'a gönderilmedi."));
+        }
         JSONObject folder = ensureFolder(app, token);
         String folderId = folder.getString("id");
         JSONObject metadata = findCanonicalMetadata(app, token, folderId);
@@ -344,6 +354,10 @@ final class GarajimDriveBackupStore {
                 }
             }
             try {
+                if (p.getBoolean(KEY_STAGE_INVALID, false)) {
+                    return errorResult("STAGE_INVALID", p.getString(KEY_STAGE_INVALID_REASON,
+                        "Yerel tam yedek değişti; Drive güncellemesi güvenlik için durduruldu."));
+                }
                 HttpResult updated = updateMedia(token, fileId, json,
                     (!force && currentVersion.startsWith("\"")) ? currentVersion : null);
                 JSONObject after = metadataForId(app, token, fileId);
@@ -381,6 +395,10 @@ final class GarajimDriveBackupStore {
         // No canonical file exists yet, so creating one is safe. If a file did exist
         // but local metadata was lost, findCanonicalMetadata returns it and the conflict
         // path above prevents an accidental overwrite.
+        if (p.getBoolean(KEY_STAGE_INVALID, false)) {
+            return errorResult("STAGE_INVALID", p.getString(KEY_STAGE_INVALID_REASON,
+                "Yerel tam yedek değişti; Drive dosyası oluşturulmadı."));
+        }
         JSONObject created = createMediaFile(token, folderId, CANONICAL_NAME, json);
         fileId = created.getString("id");
         JSONObject after = metadataForId(app, token, fileId);
