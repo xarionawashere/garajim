@@ -231,7 +231,7 @@ function backupReadJson(key) {
             backupRestoreLocalStorage(storageSnapshot);
           } catch (rollbackError) {
             alert('Geri yükleme başarısız oldu; otomatik geri alma tamamlanamadı. Uygulamayı kapatmadan önce ekranda görünen durumu ve yedek dosyanı koru.');
-            if (window.GarajimDrive && typeof window.GarajimDrive.finishImport === 'function') { try { window.GarajimDrive.finishImport(false); } catch (e) {} }
+            if (window.GarajimDrive && typeof window.GarajimDrive.finishImport === 'function') { try { window.GarajimDrive.finishImport(false, true); } catch (e) {} }
             return;
           }
           // Restore device-side widgets/watch vehicle state best-effort after local rollback.
