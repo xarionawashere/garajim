@@ -84,6 +84,16 @@ async function importRaw(window, raw) {
     ok(fakeInput.value === '', 'dosya seçici aynı dosyanın yeniden seçilebilmesi için temizlenir');
     sizeWindow.close();
 
+    // A failed export must not create a false "last backup" timestamp or leak a rejected promise.
+    const exportCaptures = {};
+    const exportWindow = await makeWindow({ garaj_v4: [{ id: 'export-guard-vehicle', plate: '06 SAFE 006' }] }, exportCaptures);
+    exportWindow.toast = message => (exportCaptures.toasts ||= []).push(String(message));
+    exportWindow.saveFileToast = async () => { throw new Error('simulated share failure'); };
+    await exportWindow.exportData();
+    ok(exportWindow.localStorage.getItem('garaj_last_backup') == null, 'başarısız dışa aktarma son yedek tarihini güncellemez');
+    ok((exportCaptures.toasts || []).some(message => message.includes('dışa aktarılamadı')), 'başarısız dışa aktarma kullanıcıya anlaşılır hata verir');
+    exportWindow.close();
+
     // Invalid JSON and wrong-typed bundle sections must not mutate the local garage.
     const malformedCaptures = {};
     const malformedWindow = await makeWindow({ garaj_v4: [{ id: 'malformed-guard-vehicle', plate: '04 SAFE 004' }] }, malformedCaptures);
