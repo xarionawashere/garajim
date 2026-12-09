@@ -5,10 +5,17 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.webkit.WebView;
+import android.content.IntentSender;
 import com.getcapacitor.BridgeActivity;
+import com.google.android.gms.auth.api.identity.AuthorizationRequest;
+import com.google.android.gms.auth.api.identity.AuthorizationResult;
+import com.google.android.gms.auth.api.identity.Identity;
+import com.google.android.gms.common.api.ApiException;
+import com.google.android.gms.common.api.Scope;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.lang.ref.WeakReference;
+import java.util.Collections;
 
 public class MainActivity extends BridgeActivity {
     /** Widget düğmesinden gelen, henüz uygulamaya (JS) iletilmemiş eylem. */
@@ -20,6 +27,10 @@ public class MainActivity extends BridgeActivity {
     private static final long WEAR_COMMAND_TTL_MS = 25_000L;
     private static final long WEAR_LOG_COMMAND_TTL_MS = 7L * 24 * 60 * 60 * 1000;
     private static final int WEAR_COMMAND_QUEUE_LIMIT = 16;
+    private static final int DRIVE_AUTH_REQUEST_CODE = 7816;
+    private String pendingDriveRequestId = null;
+    private String pendingDriveCommand = null;
+    private String pendingDrivePayload = "{}";
 
     /**
      * Saat komutlarını tek bir volatile alanda tutmak yerine kısa ömürlü FIFO kuyruğuna alır.
@@ -206,6 +217,194 @@ public class MainActivity extends BridgeActivity {
         } else {
             GarajimUpdateManager.checkIfNeeded(this);
         }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == DRIVE_AUTH_REQUEST_CODE) {
+            String requestId = pendingDriveRequestId;
+            String command = pendingDriveCommand;
+            String payload = pendingDrivePayload;
+            pendingDriveRequestId = null;
+            pendingDriveCommand = null;
+            pendingDrivePayload = "{}";
+
+            if (resultCode != RESULT_OK || data == null) {
+                deliverDriveResult(requestId, driveError("AUTH_CANCELLED", "Google Drive yetkilendirmesi iptal edildi."));
+                return;
+            }
+            try {
+                AuthorizationResult result = Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(data);
+                String token = result == null ? null : result.getAccessToken();
+                if (token == null || token.trim().isEmpty() || (result != null && result.hasResolution())) {
+                    GarajimDriveBackupStore.markAuthRequired(this, true);
+                    deliverDriveResult(requestId, driveError("AUTH_REQUIRED", "Google Drive erişimi tamamlanamadı. Yeniden bağlan."));
+                    return;
+                }
+                GarajimDriveBackupStore.markAuthRequired(this, false);
+                continueDriveCommand(requestId, command, payload, token);
+            } catch (ApiException error) {
+                GarajimDriveBackupStore.markAuthRequired(this, true);
+                deliverDriveResult(requestId, driveError("AUTH_FAILED", "Google Drive yetkilendirmesi başarısız: " + safeDriveMessage(error)));
+            } catch (Exception error) {
+                GarajimDriveBackupStore.markAuthRequired(this, true);
+                deliverDriveResult(requestId, driveError("AUTH_FAILED", "Google Drive yanıtı okunamadı."));
+            }
+            return;
+        }
+        super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    /** Called by the WebView JavaScript bridge. Network work is never performed on the UI thread. */
+    void handleDriveCommand(String requestId, String command, String payloadJson) {
+        runOnUiThread(() -> {
+            if (requestId == null || requestId.trim().isEmpty() || command == null || command.trim().isEmpty()) return;
+            final String payload = payloadJson == null || payloadJson.trim().isEmpty() ? "{}" : payloadJson;
+            if ("status".equals(command) || "stage".equals(command) ||
+                "configure".equals(command) || "disconnect".equals(command)) {
+                executeLocalDriveCommand(requestId, command, payload);
+                return;
+            }
+            if ("connect".equals(command) && pendingDriveRequestId != null) {
+                deliverDriveResult(requestId, driveError("BUSY", "Başka bir Google Drive izin isteği zaten açık."));
+                return;
+            }
+            authorizeDriveAndRun(requestId, command, payload, "connect".equals(command));
+        });
+    }
+
+    private void authorizeDriveAndRun(String requestId, String command, String payload, boolean interactive) {
+        try {
+            AuthorizationRequest request = AuthorizationRequest.builder()
+                .setRequestedScopes(Collections.singletonList(new Scope(GarajimDriveBackupStore.DRIVE_SCOPE)))
+                .build();
+            Identity.getAuthorizationClient(this).authorize(request)
+                .addOnSuccessListener(result -> {
+                    if (result == null) {
+                        deliverDriveResult(requestId, driveError("AUTH_FAILED", "Google Drive yetkilendirme yanıtı boş."));
+                        return;
+                    }
+                    if (result.hasResolution()) {
+                        if (!interactive || result.getPendingIntent() == null) {
+                            GarajimDriveBackupStore.markAuthRequired(this, true);
+                            deliverDriveResult(requestId, driveError("AUTH_REQUIRED", "Google Drive iznini yenilemek için yeniden bağlan."));
+                            return;
+                        }
+                        pendingDriveRequestId = requestId;
+                        pendingDriveCommand = command;
+                        pendingDrivePayload = payload;
+                        try {
+                            startIntentSenderForResult(
+                                result.getPendingIntent().getIntentSender(),
+                                DRIVE_AUTH_REQUEST_CODE, null, 0, 0, 0
+                            );
+                        } catch (IntentSender.SendIntentException error) {
+                            pendingDriveRequestId = null;
+                            pendingDriveCommand = null;
+                            pendingDrivePayload = "{}";
+                            deliverDriveResult(requestId, driveError("AUTH_FAILED", "Google izin penceresi açılamadı."));
+                        }
+                        return;
+                    }
+                    String token = result.getAccessToken();
+                    if (token == null || token.trim().isEmpty()) {
+                        GarajimDriveBackupStore.markAuthRequired(this, true);
+                        deliverDriveResult(requestId, driveError("AUTH_REQUIRED", "Google Drive erişim belirteci alınamadı."));
+                        return;
+                    }
+                    GarajimDriveBackupStore.markAuthRequired(this, false);
+                    continueDriveCommand(requestId, command, payload, token);
+                })
+                .addOnFailureListener(error -> {
+                    deliverDriveResult(requestId, driveError("AUTH_FAILED", "Google Drive'a erişilemedi: " + safeDriveMessage(error)));
+                });
+        } catch (Exception error) {
+            deliverDriveResult(requestId, driveError("AUTH_FAILED", "Google Drive yetkilendirmesi başlatılamadı."));
+        }
+    }
+
+    private void continueDriveCommand(String requestId, String command, String payload, String token) {
+        if ("connect".equals(command)) {
+            JSONObject result = new JSONObject();
+            try {
+                result.put("ok", true);
+                result.put("authorized", true);
+                result.put("message", "Google Drive izni verildi. Mevcut dosya varsa önce veri kaynağını seç.");
+            } catch (Exception ignored) { }
+            deliverDriveResult(requestId, result);
+            return;
+        }
+        executeNetworkDriveCommand(requestId, command, payload, token);
+    }
+
+    private void executeLocalDriveCommand(String requestId, String command, String payloadJson) {
+        new Thread(() -> {
+            JSONObject result;
+            try {
+                JSONObject payload = new JSONObject(payloadJson);
+                if ("status".equals(command)) result = GarajimDriveBackupStore.status(this);
+                else if ("stage".equals(command)) result = GarajimDriveBackupStore.stage(this, payload);
+                else if ("configure".equals(command)) result = GarajimDriveBackupStore.configure(this, payload);
+                else if ("disconnect".equals(command)) {
+                    JSONObject disabled = new JSONObject();
+                    disabled.put("enabled", false);
+                    disabled.put("intervalDays", payload.optInt("intervalDays", 7));
+                    result = GarajimDriveBackupStore.configure(this, disabled);
+                } else result = driveError("UNKNOWN_COMMAND", "Bilinmeyen Google Drive işlemi.");
+            } catch (Exception error) {
+                result = driveError("NATIVE_ERROR", "Google Drive yerel işlemi başarısız: " + safeDriveMessage(error));
+            }
+            deliverDriveResult(requestId, result);
+        }, "GarajimDriveLocal").start();
+    }
+
+    private void executeNetworkDriveCommand(String requestId, String command, String payloadJson, String token) {
+        new Thread(() -> {
+            JSONObject result;
+            try {
+                result = GarajimDriveBackupStore.execute(this, token, command, new JSONObject(payloadJson));
+                if (result.optBoolean("ok", false)) {
+                    GarajimDriveBackupStore.markAuthRequired(this, false);
+                    if ("sync".equals(command)) GarajimDriveBackupStore.markConflict(this, false);
+                }
+            } catch (GarajimDriveBackupStore.DriveApiException error) {
+                if (error.statusCode == 401) GarajimDriveBackupStore.markAuthRequired(this, true);
+                result = driveError(error.statusCode == 401 ? "AUTH_REQUIRED" : "DRIVE_API_ERROR", safeDriveMessage(error));
+            } catch (Exception error) {
+                result = driveError("DRIVE_ERROR", safeDriveMessage(error));
+            }
+            deliverDriveResult(requestId, result);
+        }, "GarajimDriveNetwork").start();
+    }
+
+    private void deliverDriveResult(String requestId, JSONObject result) {
+        if (requestId == null || requestId.trim().isEmpty()) return;
+        try {
+            JSONObject safe = result == null ? driveError("EMPTY_RESULT", "Google Drive boş yanıt verdi.") : result;
+            if (getBridge() == null || getBridge().getWebView() == null) return;
+            WebView web = getBridge().getWebView();
+            String script = "window.GarajimDrive&&window.GarajimDrive._nativeResult(" +
+                JSONObject.quote(requestId) + "," + JSONObject.quote(safe.toString()) + ");";
+            web.post(() -> {
+                try { web.evaluateJavascript(script, null); } catch (Exception ignored) { }
+            });
+        } catch (Exception ignored) { }
+    }
+
+    private JSONObject driveError(String code, String message) {
+        JSONObject result = new JSONObject();
+        try {
+            result.put("ok", false);
+            result.put("code", code);
+            result.put("message", message == null || message.trim().isEmpty() ? "Google Drive işlemi başarısız." : message);
+        } catch (Exception ignored) { }
+        return result;
+    }
+
+    private String safeDriveMessage(Throwable error) {
+        String message = error == null ? "" : error.getMessage();
+        if (message == null || message.trim().isEmpty()) return "beklenmeyen hata";
+        return message.length() > 240 ? message.substring(0, 240) : message;
     }
 
     @Override
