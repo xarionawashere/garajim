@@ -32,7 +32,8 @@
   }
 
   function isActive() {
-    return localStorage.getItem(SYNC_KEY) === '1';
+    // Sync must be explicitly enabled AND connected; stale/partial flags never authorize uploads.
+    return localStorage.getItem(SYNC_KEY) === '1' && isConnected();
   }
 
   function getIntervalDays() {
