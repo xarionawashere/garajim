@@ -136,6 +136,7 @@ function backupReadJson(key) {
       let storageSnapshot = null;
       let vehiclesBefore = null;
       let pendingRideBefore = null;
+      let omittedStudioProjects = 0;
       try {
         const raw = JSON.parse(r.result);
         const bundle = raw && !Array.isArray(raw) && raw.app === 'garajim' && Array.isArray(raw.vehicles);
@@ -153,8 +154,21 @@ function backupReadJson(key) {
         if (bundle && Array.isArray(raw.studioProjects)) {
           const localStudio = (typeof studioProjectsGet === 'function' ? studioProjectsGet() : []);
           const knownStudio = new Set(localStudio.map(p => String(p.id)));
-          const importedStudio = raw.studioProjects.filter(p => p && p.id && !knownStudio.has(String(p.id))).slice(0, 80);
-          localStorage.setItem('garaj_studio_projects', JSON.stringify(localStudio.concat(importedStudio).slice(0, 80)));
+          const importedStudio = [];
+          raw.studioProjects.forEach(project => {
+            if (!project || !project.id) return;
+            const id = String(project.id);
+            if (knownStudio.has(id)) return;
+            knownStudio.add(id);
+            importedStudio.push(project);
+          });
+          const combinedStudio = localStudio.concat(importedStudio);
+          const limitedStudio = combinedStudio.slice(0, 80);
+          const retainedStudioIds = new Set(limitedStudio.map(project => String(project.id)));
+          omittedStudioProjects = importedStudio.filter(project => !retainedStudioIds.has(String(project.id))).length;
+          // Keep the established 80-project storage limit, but disclose projects the
+          // limit prevents us from adding instead of implying that every one was restored.
+          localStorage.setItem('garaj_studio_projects', JSON.stringify(limitedStudio));
         }
         if (bundle && raw.parking && typeof raw.parking.lat === 'number' && !parkGet()) {
           localStorage.setItem(PARK_KEY, JSON.stringify(raw.parking));
@@ -200,6 +214,7 @@ function backupReadJson(key) {
           (rideMerge.omittedForStorage ? ' · depolama sınırı nedeniyle ' + rideMerge.omittedForStorage + ' sürüş eklenemedi' : '') +
           (rideMerge.omittedInvalid ? ' · ' + rideMerge.omittedInvalid + ' geçersiz sürüş kaydı atlandı' : '') +
           (rideMerge.omittedDuplicate ? ' · ' + rideMerge.omittedDuplicate + ' yinelenen sürüş kaydı atlandı' : '') +
+          (omittedStudioProjects ? ' · depolama sınırı nedeniyle ' + omittedStudioProjects + ' Studio projesi eklenemedi' : '') +
           (recovery.length ? ' · ' + recovery.join(' + ') : ''));
       } catch (error) {
         if (storageSnapshot !== null) {
