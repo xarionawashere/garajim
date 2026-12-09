@@ -33,26 +33,33 @@ function backupReadJson(key) {
       pendingRide: pendingRide && pendingRide.id ? pendingRide : null
     };
   }
+  function backupOperationStatus(state, message) {
+    const el = document.getElementById('backupOperationStatus');
+    if (!el) return;
+    el.dataset.state = state || '';
+    el.textContent = message || '';
+  }
   async function exportData() {
-    let via;
+    const button = document.getElementById('exportBackupButton');
+    if (button && button.disabled) return;
+    if (button) { button.disabled = true; button.setAttribute('aria-busy', 'true'); }
+    backupOperationStatus('loading', 'Yedek hazırlanıyor…');
     try {
       const payload = JSON.stringify(backupBundle(), null, 2);
-      via = await saveFileToast('garajim-yedek-' + todayStr() + '.json', 'application/json', payload, 'Yedek');
-    } catch (error) {
-      toast('Yedek dışa aktarılamadı. Depolama alanını kontrol edip tekrar dene.');
-      return;
-    }
-    if (via === 'cancel') return;
-    try {
+      const via = await saveFileToast('garajim-yedek-' + todayStr() + '.json', 'application/json', payload, 'Yedek');
+      if (via === 'cancel') { backupOperationStatus('', 'Yedekleme iptal edildi.'); return; }
       localStorage.setItem('garaj_last_backup', todayStr());
       updateBackupInfo();
+      achievementRecordActivity('backup');
+      achievementEvaluate('backup');
+      backupOperationStatus('success', 'Yedek dosyası hazır. Son yedek tarihi güncellendi.');
+      toast('Yedek başarıyla oluşturuldu');
     } catch (error) {
-      // The export itself already succeeded; don't mislead the user into thinking the file was lost.
-      toast('Yedek dosyası oluşturuldu ancak son yedek tarihi kaydedilemedi.');
-      return;
+      backupOperationStatus('error', 'Yedek oluşturulamadı. Depolama alanını kontrol edip tekrar dene.');
+      toast('Yedek dışa aktarılamadı. Depolama alanını kontrol edip tekrar dene.');
+    } finally {
+      if (button) { button.disabled = false; button.removeAttribute('aria-busy'); }
     }
-    achievementRecordActivity('backup');
-    achievementEvaluate('backup');
   }
   // Sürüş eklentileri (işaretler, kartlar, DNA, güzergâh sayacı, asfalt) — yedeğe dahil
   function rideExtrasGet() {
@@ -156,12 +163,14 @@ function backupReadJson(key) {
     // Clear the picker immediately so selecting the same file again retries it.
     try { if (input && 'value' in input) input.value = ''; } catch (ignore) {}
     if (Number.isFinite(file.size) && file.size > BACKUP_IMPORT_MAX_BYTES) {
+      backupOperationStatus('error', 'Dosya çok büyük. En fazla 25 MB içe aktarılabilir.');
       alert('Yedek dosyası çok büyük. En fazla 25 MB boyutundaki dosyalar içe aktarılabilir.');
       return;
     }
+    backupOperationStatus('loading', 'Yedek dosyası okunuyor…');
     const r = new FileReader();
-    r.onerror = () => alert('Yedek dosyası okunamadı. Dosyanın erişilebilir olduğunu kontrol edip tekrar dene.');
-    r.onabort = () => alert('Yedek dosyasını okuma işlemi iptal edildi.');
+    r.onerror = () => { backupOperationStatus('error', 'Yedek dosyası okunamadı. Erişimini kontrol edip tekrar dene.'); alert('Yedek dosyası okunamadı. Dosyanın erişilebilir olduğunu kontrol edip tekrar dene.'); };
+    r.onabort = () => { backupOperationStatus('', 'Yedek dosyasını okuma işlemi iptal edildi.'); alert('Yedek dosyasını okuma işlemi iptal edildi.'); };
     r.onload = () => {
       if (window.GarajimDrive && typeof window.GarajimDrive.beginImport === 'function') {
         try { window.GarajimDrive.beginImport(); } catch (e) {}
@@ -250,6 +259,7 @@ function backupReadJson(key) {
         if (restoredDraft) setTimeout(() => { try { rideTryRecover(); } catch (x) {} }, 250);
         const recovery = [restoredDraft ? 'yarım sürüş taslağı' : '', restoredPending ? 'bekleyen sürüş özeti' : ''].filter(Boolean);
         try { achievementEvaluate('import', { silent: true }); } catch (x) {}
+        backupOperationStatus('success', 'Geri yükleme tamamlandı. ' + vehicles.length + ' araç işlendi.');
         toast('Geri yükleme tamam' +
           (rides.length ? ' · ' + rideMerge.imported + ' yeni sürüş' : '') +
           (rideMerge.omittedForStorage ? ' · depolama sınırı nedeniyle ' + rideMerge.omittedForStorage + ' sürüş eklenemedi' : '') +
