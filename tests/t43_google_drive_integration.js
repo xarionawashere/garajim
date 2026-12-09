@@ -33,7 +33,7 @@ check(html.includes('id="driveBackupCard"') && html.includes('id="driveBackupsLi
 check(['value="1">Her gün', 'value="3">3 günde bir', 'value="7">Haftalık', 'value="14">2 haftada bir', 'value="30">Aylık'].every(token => html.includes(token)), 'otomatik yedek aralıkları gün/hafta seçeneklerini içeriyor');
 check(driveJs.includes('function queueSync') && driveJs.includes('function flushSync') && driveJs.includes('function driveUploadLocal'), 'yerel değişiklik kuyruğu ve açık kaynak seçimi akışları mevcut');
 check(driveJs.includes('Garajim-Senkron.json') && driveJs.includes('driveRestoreFile'), 'tek kanonik dosya ve Drive yedeği geri yükleme işlemi mevcut');
-check(driveJs.includes("localStorage.getItem(SYNC_KEY) === '1'") && driveJs.includes('window.GarajimDrive._nativeResult'), 'eşitleme için açık kullanıcı tercihi ve native yanıt kanalı mevcut');
+check(driveJs.includes("localStorage.getItem(SYNC_KEY) === '1'") && driveJs.includes('_nativeResult: nativeResult'), 'eşitleme için açık kullanıcı tercihi ve native yanıt kanalı mevcut');
 check(!/localStorage\.setItem\([^,]*(?:access_token|refresh_token|oauth_token|google_token)/i.test(driveJs), 'OAuth belirteçleri localStorage içine yazılmıyor');
 check(backupJs.includes('GarajimDrive.beginImport') && backupJs.includes('GarajimDrive.finishImport'), 'içe aktarma sırasında ara yazmalar bastırılıp tamamlanınca eşitleme devam ediyor');
 check(coreJs.includes('AUTO_INTERVAL_KEY') && coreJs.includes('getAutoBackupIntervalDays') && coreJs.includes('list = list.slice(0, 7)'), 'cihaz içi otomatik kopyaların aralığı ve 7 kopya sınırı tanımlı');
@@ -41,8 +41,8 @@ check(store.includes('https://www.googleapis.com/auth/drive.file') && store.incl
 check(store.includes('If-Match') && store.includes('"CONFLICT"') && store.includes('KEY_EXPECTED_VERSION'), 'uzak dosya sürümü denetleniyor ve çakışma halinde otomatik üzerine yazma duruyor');
 check(store.includes('writeSnapshot') && store.includes('garajim-drive-latest.json') && store.includes('validateBackup'), 'ağ hatasından önce yerel snapshot kuyruğu güvenli şekilde saklanıyor ve JSON doğrulanıyor');
 check(store.includes('trimSnapshots') && store.includes('manual ? 10 : 20'), 'Drive tarihli kopyaları için saklama sınırları var');
-check(worker.includes('NetworkType.CONNECTED') && worker.includes('Tasks.await') && worker.includes('Result.retry()'), 'arka plan yedeklemesi bağlantı koşulu ve yeniden deneme davranışı kullanıyor');
-check(activity.includes('onActivityResult') && activity.includes('authorizeDriveAndRun') && activity.includes('driveBackupCommand'), 'Android Google yetkilendirmesi ve WebView geri çağrısı bağlı');
+check(store.includes('NetworkType.CONNECTED') && worker.includes('Tasks.await') && worker.includes('Result.retry()'), 'arka plan yedeklemesi bağlantı koşulu ve yeniden deneme davranışı kullanıyor');
+check(activity.includes('onActivityResult') && activity.includes('authorizeDriveAndRun') && activity.includes('handleDriveCommand') && bridge.includes('driveBackupCommand'), 'Android Google yetkilendirmesi ve WebView geri çağrısı bağlı');
 check(bridge.includes('public void driveBackupCommand(String requestId, String command, String payloadJson)') && bridge.includes('handleDriveCommand(requestId, command, payloadJson)'), 'WebView native Drive komutunu çağırabiliyor');
 check(workflow.includes("com.google.android.gms:play-services-auth:22.0.0") && workflow.includes('androidx.work:work-runtime:2.9.1'), 'Android derlemesi Google yetkilendirme ve WorkManager bağımlılıklarını ekliyor');
 
