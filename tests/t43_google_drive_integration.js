@@ -34,7 +34,7 @@ check(['value="1">Her gün', 'value="3">3 günde bir', 'value="7">Haftalık', 'v
 check(driveJs.includes('function queueSync') && driveJs.includes('function flushSync') && driveJs.includes('function driveUploadLocal'), 'yerel değişiklik kuyruğu ve açık kaynak seçimi akışları mevcut');
 check(driveJs.includes('Garajim-Senkron.json') && driveJs.includes('driveRestoreFile'), 'tek kanonik dosya ve Drive yedeği geri yükleme işlemi mevcut');
 check(driveJs.includes("localStorage.getItem(SYNC_KEY) === '1'") && driveJs.includes('window.GarajimDrive._nativeResult'), 'eşitleme için açık kullanıcı tercihi ve native yanıt kanalı mevcut');
-check(!/localStorage\\.setItem\\([^,]*(?:access_token|refresh_token|oauth_token|google_token)/i.test(driveJs), 'OAuth belirteçleri localStorage içine yazılmıyor');
+check(!/localStorage\.setItem\([^,]*(?:access_token|refresh_token|oauth_token|google_token)/i.test(driveJs), 'OAuth belirteçleri localStorage içine yazılmıyor');
 check(backupJs.includes('GarajimDrive.beginImport') && backupJs.includes('GarajimDrive.finishImport'), 'içe aktarma sırasında ara yazmalar bastırılıp tamamlanınca eşitleme devam ediyor');
 check(coreJs.includes('AUTO_INTERVAL_KEY') && coreJs.includes('getAutoBackupIntervalDays') && coreJs.includes('list = list.slice(0, 7)'), 'cihaz içi otomatik kopyaların aralığı ve 7 kopya sınırı tanımlı');
 check(store.includes('https://www.googleapis.com/auth/drive.file') && store.includes('Garajim-Senkron.json'), 'native Drive istemcisi dar drive.file kapsamını ve kanonik dosyayı kullanıyor');
