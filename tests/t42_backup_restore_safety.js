@@ -80,6 +80,8 @@ async function importBundle(window, bundle) {
     }));
     const captures = {};
     const window = await makeWindow({ garaj_v4: originalVehicles, garaj_rides: originalRides }, captures);
+    const restoreToasts = [];
+    window.toast = message => restoreToasts.push(String(message));
     const incomingDate = new Date().toISOString();
     const backup = {
       app: 'garajim', version: 4, exportedAt: incomingDate,
@@ -100,6 +102,7 @@ async function importBundle(window, bundle) {
     ok(ids.filter(id => id === 'old-ride-0').length === 1, 'cihazda zaten bulunan sürüş yedekten ikinci kez eklenmez');
     ok(!ids.includes('invalid-date-ride'), 'geçersiz tarihli sürüş içe aktarma sırasında atlanır');
     ok(stored.length === originalRides.length + 1, 'bir benzersiz geçerli kayıt eklenir ve diğer kayıtlar korunur');
+    ok(restoreToasts.some(message => message.includes('1 yeni sürüş') && message.includes('1 geçersiz sürüş kaydı atlandı') && message.includes('2 yinelenen sürüş kaydı atlandı')), 'geri yükleme özeti eklenen, geçersiz ve yinelenen sürüş sayılarını bildirir');
     window.close();
 
     // Inject an uncaught rendering failure after persist() has already written the new
@@ -123,6 +126,28 @@ async function importBundle(window, bundle) {
     ok(rollbackWindow.localStorage.getItem('garaj_v4') === oldVehiclesJson, 'geri yükleme hatasında araç listesi önceki hâline döner');
     ok((rollbackCaptures.alerts || []).some(message => message.includes('Cihazdaki önceki yerel kayıtlar korundu')), 'geri yükleme hatası kullanıcıya veri koruma sonucunu bildirir');
     rollbackWindow.close();
+
+    // An inner achievement helper used to swallow storage failures; make it report failure
+    // after mergeRides has written so the outer restore transaction can roll back.
+    const extrasCaptures = {};
+    const extrasSeed = {
+      garaj_v4: [{ id: 'vehicle-extras-before', plate: '16 ABC 789' }],
+      garaj_rides: [{ id: 'ride-extras-before', vehicleId: 'vehicle-extras-before', date: new Date().toISOString(), dist: 700, time: 70, avg: 36, max: 50, pts: [] }]
+    };
+    const extrasWindow = await makeWindow(extrasSeed, extrasCaptures);
+    const extrasOldRidesJson = extrasWindow.localStorage.getItem('garaj_rides');
+    const extrasOldVehiclesJson = extrasWindow.localStorage.getItem('garaj_v4');
+    extrasWindow.achievementStateSave = function () { return false; };
+    await importBundle(extrasWindow, {
+      app: 'garajim', version: 4, exportedAt: new Date().toISOString(),
+      vehicles: [{ id: 'vehicle-extras-after', plate: '07 DEF 456' }],
+      rides: [{ id: 'ride-extras-after', vehicleId: 'vehicle-extras-after', date: new Date().toISOString(), dist: 800, time: 80, avg: 36, max: 55, pts: [] }],
+      extras: { achievements: { initialized: true, earned: { test: { earnedAt: new Date().toISOString() } } }, activity: [], odoHistory: [] }
+    });
+    ok(extrasWindow.localStorage.getItem('garaj_rides') === extrasOldRidesJson, 'başarı verisi yazma hatasında birleştirilmiş sürüşler geri alınır');
+    ok(extrasWindow.localStorage.getItem('garaj_v4') === extrasOldVehiclesJson, 'başarı verisi yazma hatasında araç verisi geri alınır');
+    ok((extrasCaptures.alerts || []).some(message => message.includes('Cihazdaki önceki yerel kayıtlar korundu')), 'başarı verisi yazma hatası genel geri alma uyarısına ulaşır');
+    extrasWindow.close();
   } catch (error) {
     console.log('FAIL yedek geri yükleme güvenlik testi hata fırlattı: ' + (error && error.stack ? error.stack : error));
     process.exitCode = 1;
