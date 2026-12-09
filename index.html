@@ -1265,26 +1265,59 @@ html.light .ach-shell{background:#f4f6fa;color:#152033;border-color:rgba(15,23,4
       </div>
     </div>
 
-    <p class="text-xs text-slate-500 uppercase mb-2">Otomatik Yedek</p>
-    <div class="bg-white/5 border border-white/10 rounded-2xl p-3.5 mb-4">
-      <div class="flex items-center justify-between mb-2">
-        <div>
-          <p class="text-sm font-semibold">Otomatik yedekleme</p>
-          <p class="text-[11px] text-slate-500">Her kayıtta + günde bir anlık kopya</p>
+    <p class="text-xs text-slate-500 uppercase mb-2">Otomatik Yedekleme</p>
+    <section id="autoBackupCard" class="bg-white/5 border border-white/10 rounded-2xl p-3.5 mb-4">
+      <div class="flex items-center justify-between gap-3 mb-3">
+        <div class="min-w-0">
+          <p class="text-sm font-semibold">Cihaz içi otomatik yedek</p>
+          <p class="text-[11px] text-slate-500">Çevrimdışı çalışır; en fazla 7 hızlı araç kopyası tutar.</p>
         </div>
-        <button id="autoBackupToggle" onclick="toggleAutoBackup()" class="seg px-3 py-1.5 text-xs">Kapalı</button>
+        <button id="autoBackupToggle" onclick="toggleAutoBackup()" class="seg px-3 py-1.5 text-xs shrink-0">Kapalı</button>
       </div>
-      <p class="text-[11px] text-slate-500 mb-2" id="autoBackupStatus">Kapalı</p>
+      <label for="autoBackupInterval" class="block text-[11px] text-slate-400 mb-1.5">Otomatik yedek aralığı</label>
+      <select id="autoBackupInterval" onchange="setAutoBackupInterval(this.value)" class="w-full mb-3 rounded-xl bg-[#111] border border-white/10 px-3 py-2.5 text-sm text-slate-200">
+        <option value="1">Her gün</option>
+        <option value="3">3 günde bir</option>
+        <option value="7">Haftalık</option>
+        <option value="14">2 haftada bir</option>
+        <option value="30">Aylık</option>
+      </select>
+      <p class="text-[11px] text-slate-400 mb-3" id="autoBackupStatus">Kapalı</p>
       <div class="grid grid-cols-2 gap-2">
-        <button onclick="restoreAutoBackup()" class="seg text-xs"><i class="fa-solid fa-clock-rotate-left mr-1"></i>Geri Yükle</button>
-        <button onclick="downloadAutoBackup()" class="seg text-xs"><i class="fa-solid fa-cloud-arrow-down mr-1"></i>İndir</button>
+        <button onclick="restoreAutoBackup()" class="seg text-xs"><i class="fa-solid fa-clock-rotate-left mr-1"></i>Yerel kopyayı yükle</button>
+        <button onclick="downloadAutoBackup()" class="seg text-xs"><i class="fa-solid fa-download mr-1"></i>En yeniyi indir</button>
       </div>
-      <p class="text-[10px] text-slate-600 mt-2 leading-relaxed">Yedekler bu cihazda saklanır (son 7 kopya). Gerçek bulut için düzenli “Yedekle” ile dosyayı Google Drive / iCloud’a koyabilirsin.</p>
-    </div>
+      <p class="text-[10px] text-slate-600 mt-2 leading-relaxed">Yerel hızlı kopyalar yalnızca araç listesini içerir. Sürüş geçmişi, Studio ve ek veriler için tam JSON yedeği veya Google Drive kullan.</p>
+    </section>
 
-    <p class="text-xs text-slate-500 mb-3 leading-relaxed">Studio projeleri cihazında saklanır ve yedek dosyasına dahil edilir.</p>
+    <p class="text-xs text-slate-500 uppercase mb-2">Google Drive</p>
+    <section id="driveBackupCard" class="bg-white/5 border border-sky-400/20 rounded-2xl p-3.5 mb-5">
+      <div class="flex items-start gap-3 mb-3">
+        <div class="w-10 h-10 shrink-0 rounded-xl bg-sky-400/10 border border-sky-300/20 flex items-center justify-center text-sky-300"><i class="fa-brands fa-google-drive text-lg"></i></div>
+        <div class="flex-1 min-w-0">
+          <p class="text-sm font-bold">Tam yedek ve anlık eşitleme</p>
+          <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">Bağlandığında Garajım, senin seçtiğin tek bir JSON dosyasını günceller. Zamanlanmış Drive kopyaları ayrıca saklanır.</p>
+        </div>
+      </div>
+      <p id="driveConnectionStatus" class="text-[11px] text-slate-400 mb-3" role="status" aria-live="polite">Drive bağlı değil. Yerel kayıtlar kullanılmaya devam ediyor.</p>
+      <div class="grid grid-cols-2 gap-2 mb-2">
+        <button id="driveConnectButton" onclick="driveConnect()" class="seg text-xs"><i class="fa-brands fa-google mr-1"></i>Google Drive'a bağlan</button>
+        <button id="driveUploadLocalButton" onclick="driveUploadLocal()" class="seg text-xs" disabled><i class="fa-solid fa-cloud-arrow-up mr-1"></i>Bu cihazı Drive'a aktar</button>
+        <button id="driveOpenBackupsButton" onclick="driveOpenBackups()" class="seg text-xs" disabled><i class="fa-solid fa-folder-open mr-1"></i>Drive yedeklerini gör</button>
+        <button id="driveSnapshotButton" onclick="driveCreateSnapshot()" class="seg text-xs" disabled><i class="fa-solid fa-clock-rotate-left mr-1"></i>Şimdi tam yedek al</button>
+      </div>
+      <button id="driveStopSyncButton" onclick="driveDisableSync()" class="seg w-full text-xs hidden"><i class="fa-solid fa-pause mr-1"></i>Anlık eşitlemeyi kapat</button>
+      <div id="driveBackupsPanel" class="hidden mt-3 border-t border-white/10 pt-3">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <p class="text-xs font-semibold">Drive dosyaları</p>
+          <button onclick="driveOpenBackups()" class="text-[10px] text-sky-300"><i class="fa-solid fa-rotate mr-1"></i>Yenile</button>
+        </div>
+        <div id="driveBackupsList" class="space-y-2"></div>
+      </div>
+      <p class="text-[10px] text-slate-600 mt-3 leading-relaxed">Eşitleme kapalıysa Drive dosyası değişmez; cihazındaki yerel kayıtlar esas alınır. Bağlarken kaynak seçimi yaparsın. İnternet yoksa değişiklikler cihazda kalır ve yeniden bağlanınca denenir. Android arka plan çalışmasını geciktirebilir. Google Drive erişim izni yalnızca sen bağladığında istenir.</p>
+    </section>
 
-    <p class="text-xs text-slate-500 uppercase mb-2">Veri</p>
+        <p class="text-xs text-slate-500 uppercase mb-2">Veri</p>
     <div class="grid grid-cols-2 gap-2 mb-3">
       <button onclick="exportData()" class="seg"><i class="fa-solid fa-download mr-1.5"></i>Yedekle</button>
       <button onclick="document.getElementById('importFile').click()" class="seg"><i class="fa-solid fa-upload mr-1.5"></i>Geri Yükle</button>
@@ -1338,6 +1371,7 @@ html.light .ach-shell{background:#f4f6fa;color:#152033;border-color:rgba(15,23,4
 <script src="src/js/core.js"></script>
 <script src="src/js/garage.js"></script>
 <script src="src/js/backup.js"></script>
+<script src="src/js/drive-backup.js"></script>
 <script src="src/js/settings.js"></script>
 <script src="src/js/achievements.js"></script>
 <script src="src/js/ride-dna.js"></script>
