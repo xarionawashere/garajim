@@ -261,7 +261,7 @@ public class MainActivity extends BridgeActivity {
             if (requestId == null || requestId.trim().isEmpty() || command == null || command.trim().isEmpty()) return;
             final String payload = payloadJson == null || payloadJson.trim().isEmpty() ? "{}" : payloadJson;
             if ("status".equals(command) || "stage".equals(command) ||
-                "configure".equals(command) || "disconnect".equals(command)) {
+                "invalidateStage".equals(command) || "configure".equals(command) || "disconnect".equals(command)) {
                 executeLocalDriveCommand(requestId, command, payload);
                 return;
             }
@@ -344,6 +344,7 @@ public class MainActivity extends BridgeActivity {
                 JSONObject payload = new JSONObject(payloadJson);
                 if ("status".equals(command)) result = GarajimDriveBackupStore.status(this);
                 else if ("stage".equals(command)) result = GarajimDriveBackupStore.stage(this, payload);
+                else if ("invalidateStage".equals(command)) result = GarajimDriveBackupStore.invalidateStage(this);
                 else if ("configure".equals(command)) result = GarajimDriveBackupStore.configure(this, payload);
                 else if ("disconnect".equals(command)) {
                     JSONObject disabled = new JSONObject();
