@@ -96,6 +96,10 @@ Garajım, kişisel araç verilerini öncelikle cihazındaki uygulama depolaması
 
 Yedekleme kapsamı dışa aktarma türüne göre değişir. Telefonu değiştirmeden, uygulama verilerini temizlemeden veya uygulamayı kaldırmadan önce manuel yedek al ve dosyayı cihaz dışında güvenli bir yere kopyala.
 
+## İsteğe bağlı Google Drive yedekleme
+
+Garajım varsayılan olarak yerel çalışır. Ayarlar içinden Google Drive'a bağlanmak ve ardından **anlık eşitlemeyi ayrıca açmak** isteğe bağlıdır. Açık olduğunda cihazdaki kayıtlar tek bir `Garajim-Senkron.json` dosyasına eşitlenebilir; günlük/haftalık veya seçilen aralıkla tarihli tam yedekler de saklanır. Eşitleme kapalıyken yerel kayıtlar kaynak olarak kalır ve Drive dosyası güncellenmez. Drive yedeği araç verileri ve sürüş GPS noktaları içerebilir; ilk aktarımda bu veri hareketini onaylaman gerekir. Google Cloud OAuth yapılandırması ve sınırlar için [Google Drive yedekleme rehberi](docs/GOOGLE_DRIVE_YEDEKLEME.md).
+
 ## Bilmen gerekenler
 
 Garajım araç yönetimi ve sürüş kaydı için yardımcı bir uygulamadır; araç elektronik kontrol ünitesine/OBD-II sistemine bağlanmaz. Hız ve konum değerleri GPS kalitesine, cihaza ve çevre koşullarına bağlıdır. Navigasyon için internet gerekir; canlı trafik bilgisi sunulmaz. Harita ve rota sağlayıcılarının herkese açık uç noktaları hizmet garantisi vermez.
