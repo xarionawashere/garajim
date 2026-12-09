@@ -11,7 +11,7 @@ const ok = (condition, message) => { console.log((condition ? 'PASS ' : 'FAIL ')
 const between = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); return i >= 0 && j > i ? html.slice(i, j) : ''; };
 const logic = between('// ---------- GARAJIM\'I KEŞFET / SUNU DENE ----------', '// ---------- PIN KİLİDİ ----------');
 const css = appCss;
-const settings = between('<p class="text-xs text-slate-500 uppercase mb-2">Garajım’ı Keşfet</p>', '<p class="text-xs text-slate-500 uppercase mb-2">Otomatik Yedek</p>');
+const settings = between('<p class="text-xs text-slate-500 uppercase mb-2">Garajım’ı Keşfet</p>', '<p class="text-xs text-slate-500 uppercase mb-2">Otomatik Yedekleme</p>');
 const overlay = between('<div id="discoveryOverlay"', '<!-- ==================== LOCK SCREEN ==================== -->');
 ok(!!overlay && overlay.includes('role="dialog"') && overlay.includes('aria-modal="true"'), 'animasyonlu tanıtım erişilebilir bir modal diyalog olarak tanımlı');
 ok((logic.match(/\{ kind:'/g) || []).length === 6, 'ilk açılış turunda altı tanıtım adımı var');
