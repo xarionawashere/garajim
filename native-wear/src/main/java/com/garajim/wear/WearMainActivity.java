@@ -1710,9 +1710,11 @@ public class WearMainActivity extends Activity implements DataClient.OnDataChang
             }
             for (int i=0; i<old.size(); i++) {
                 View v=old.get(i); int id=v.getId(); int target;
-                if (i==14 || id==R.id.wearTrack || id==R.id.btnPrev || id==R.id.btnPlay || id==R.id.btnNext) target=1;
+                // Classify whole top-level groups by stable resource IDs, never child positions.
+                // XML insertions must not silently move controls to the wrong swipe page.
+                if (id==R.id.wearMusicCard || id==R.id.wearTrack || id==R.id.btnPrev || id==R.id.btnPlay || id==R.id.btnNext) target=1;
                 else if (id==R.id.wearNavStrip || id==R.id.wearMapCard || id==R.id.wearMiniMap || id==R.id.wearMapStatus) target=2;
-                else if (i==17 || id==R.id.btnPark || id==R.id.wearPark || id==R.id.btnFuelQuick || id==R.id.btnKmQuick || id==R.id.btnVoicePin || id==R.id.wearBadge || id==R.id.wearConvoy) target=3;
+                else if (id==R.id.wearQuickActions || id==R.id.btnPark || id==R.id.wearPark || id==R.id.btnVoicePin || id==R.id.wearBadge || id==R.id.wearConvoy) target=3;
                 else if (id==R.id.pageCockpit || id==R.id.pageMore || id==R.id.tabCockpit || id==R.id.tabMore) continue;
                 else target=0;
                 if (v.getParent() instanceof ViewGroup) ((ViewGroup)v.getParent()).removeView(v);
