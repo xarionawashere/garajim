@@ -10,6 +10,14 @@ const check = (condition, message) => {
   if (!condition) failures++;
 };
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function waitFor(condition, timeoutMs = 2000) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    if (condition()) return true;
+    await wait(10);
+  }
+  return condition();
+}
 const storage = new Map();
 const localStorage = {
   getItem(key) { return storage.has(String(key)) ? storage.get(String(key)) : null; },
@@ -84,7 +92,13 @@ const sandbox = {
     localStorage.setItem('garaj_drive_sync_enabled', '1');
     window.GarajimDrive.queueSync('first-write');
     window.GarajimDrive.queueSync('second-write');
-    await wait(40);
+    const firstSyncReached = await waitFor(() =>
+      calls.filter(call => call.command === 'stage').length >= 1 &&
+      calls.filter(call => call.command === 'sync').length >= 1
+    );
+    await wait(30); // Let pending promise continuations settle before checking coalescing.
+    check(firstSyncReached && calls.filter(call => call.command === 'invalidateStage').length >= 1,
+      'yerel değişiklikte eski Drive kuyruğu hemen geçersizleştirilir');
     check(calls.filter(call => call.command === 'stage').length === 1, 'hızlı yerel yazmalar tek bir yerel kuyruk yüklemesine birleştirilir');
     check(calls.filter(call => call.command === 'sync').length === 1, 'hızlı yerel yazmalar kanonik Drive dosyasına tek güncelleme üretir');
 
@@ -97,8 +111,13 @@ const sandbox = {
     check(calls.filter(call => call.command === 'stage').length === beforeStage && calls.filter(call => call.command === 'sync').length === beforeSync,
       'geri yükleme sırasında ara yazmalar Drivea gönderilmez');
     window.GarajimDrive.finishImport(true);
-    await wait(40);
-    check(calls.filter(call => call.command === 'stage').length === beforeStage + 1 && calls.filter(call => call.command === 'sync').length === beforeSync + 1,
+    const importSyncReached = await waitFor(() =>
+      calls.filter(call => call.command === 'stage').length >= beforeStage + 1 &&
+      calls.filter(call => call.command === 'sync').length >= beforeSync + 1
+    );
+    await wait(30);
+    check(importSyncReached && calls.filter(call => call.command === 'stage').length === beforeStage + 1 &&
+      calls.filter(call => call.command === 'sync').length === beforeSync + 1,
       'geri yükleme başarılı olunca son paket bir kez eşitlenir');
 
     // A stale opt-in flag without the connection flag is not enough to upload.
