@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const vm = require('vm');
 
 const root = path.dirname(process.argv[2] || path.join(__dirname, '..', 'index.html'));
 let failures = 0;
@@ -22,6 +23,12 @@ const bridge = read('native-android/src/main/java/com/garajim/app/GarajimNativeB
 const workflow = read('.github/workflows/build-apk.yml');
 
 check(html.includes('<script src="src/js/drive-backup.js"></script>'), 'Drive modülü kaynak HTML sırasına bağlandı');
+try {
+  new vm.Script(driveJs, { filename: 'src/js/drive-backup.js' });
+  check(true, 'Drive JavaScript sözdizimi geçerli');
+} catch (error) {
+  check(false, 'Drive JavaScript sözdizimi geçerli: ' + (error.message || error));
+}
 check(html.includes('id="driveBackupCard"') && html.includes('id="driveBackupsList"'), 'Google Drive yönetim paneli ve geri yükleme listesi arayüzde mevcut');
 check(['value="1">Her gün', 'value="3">3 günde bir', 'value="7">Haftalık', 'value="14">2 haftada bir', 'value="30">Aylık'].every(token => html.includes(token)), 'otomatik yedek aralıkları gün/hafta seçeneklerini içeriyor');
 check(driveJs.includes('function queueSync') && driveJs.includes('function flushSync') && driveJs.includes('function driveUploadLocal'), 'yerel değişiklik kuyruğu ve açık kaynak seçimi akışları mevcut');
@@ -36,7 +43,7 @@ check(store.includes('writeSnapshot') && store.includes('garajim-drive-latest.js
 check(store.includes('trimSnapshots') && store.includes('manual ? 10 : 20'), 'Drive tarihli kopyaları için saklama sınırları var');
 check(worker.includes('NetworkType.CONNECTED') && worker.includes('Tasks.await') && worker.includes('Result.retry()'), 'arka plan yedeklemesi bağlantı koşulu ve yeniden deneme davranışı kullanıyor');
 check(activity.includes('onActivityResult') && activity.includes('authorizeDriveAndRun') && activity.includes('driveBackupCommand'), 'Android Google yetkilendirmesi ve WebView geri çağrısı bağlı');
-check(bridge.includes('driveBackupCommand(requestId, command, payloadJson)'), 'WebView native Drive komutunu çağırabiliyor');
+check(bridge.includes('public void driveBackupCommand(String requestId, String command, String payloadJson)') && bridge.includes('handleDriveCommand(requestId, command, payloadJson)'), 'WebView native Drive komutunu çağırabiliyor');
 check(workflow.includes("com.google.android.gms:play-services-auth:22.0.0") && workflow.includes('androidx.work:work-runtime:2.9.1'), 'Android derlemesi Google yetkilendirme ve WorkManager bağımlılıklarını ekliyor');
 
 const builtHtml = path.join(root, 'www', 'index.html');
