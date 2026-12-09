@@ -34,8 +34,25 @@ function backupReadJson(key) {
     };
   }
   async function exportData() {
-    const via = await saveFileToast('garajim-yedek-' + todayStr() + '.json', 'application/json', JSON.stringify(backupBundle(), null, 2), 'Yedek');
-    if (via !== 'cancel') { localStorage.setItem('garaj_last_backup', todayStr()); updateBackupInfo(); achievementRecordActivity('backup'); achievementEvaluate('backup'); }
+    let via;
+    try {
+      const payload = JSON.stringify(backupBundle(), null, 2);
+      via = await saveFileToast('garajim-yedek-' + todayStr() + '.json', 'application/json', payload, 'Yedek');
+    } catch (error) {
+      toast('Yedek dışa aktarılamadı. Depolama alanını kontrol edip tekrar dene.');
+      return;
+    }
+    if (via === 'cancel') return;
+    try {
+      localStorage.setItem('garaj_last_backup', todayStr());
+      updateBackupInfo();
+    } catch (error) {
+      // The export itself already succeeded; don't mislead the user into thinking the file was lost.
+      toast('Yedek dosyası oluşturuldu ancak son yedek tarihi kaydedilemedi.');
+      return;
+    }
+    achievementRecordActivity('backup');
+    achievementEvaluate('backup');
   }
   // Sürüş eklentileri (işaretler, kartlar, DNA, güzergâh sayacı, asfalt) — yedeğe dahil
   function rideExtrasGet() {
