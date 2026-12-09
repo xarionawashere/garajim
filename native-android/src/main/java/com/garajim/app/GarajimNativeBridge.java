@@ -410,6 +410,16 @@ public class GarajimNativeBridge {
         } catch (Exception ignored) { }
     }
 
+    /** Google Drive: native OAuth and background-safe Drive REST bridge. */
+    @JavascriptInterface
+    public void driveBackupCommand(String requestId, String command, String payloadJson) {
+        try {
+            if (activity instanceof MainActivity) {
+                ((MainActivity) activity).handleDriveCommand(requestId, command, payloadJson);
+            }
+        } catch (Exception ignored) { }
+    }
+
     @JavascriptInterface
     public String getWearStatus() {
         try { return GarajimWearSync.getStatusJson(context); } catch (Exception e) { return "{\"connected\":false}"; }
