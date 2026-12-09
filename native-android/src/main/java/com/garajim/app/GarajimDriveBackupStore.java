@@ -167,6 +167,9 @@ final class GarajimDriveBackupStore {
             .putBoolean(KEY_STAGE_INVALID, true)
             .putString(KEY_STAGE_INVALID_REASON, "Son tam yedek hazırlanıyor; eski kuyruk geçici olarak gönderilmeyecek.")
             .apply();
+        // Wait for any already-running scheduled/API operation to leave the critical section.
+        // Since the invalid flag is set first, any worker entering afterward will skip upload.
+        synchronized (GarajimDriveBackupStore.class) { }
         JSONObject out = new JSONObject();
         try {
             out.put("ok", true);
@@ -175,7 +178,7 @@ final class GarajimDriveBackupStore {
         return out;
     }
 
-    static JSONObject stage(Context context, JSONObject payload) {
+    static synchronized JSONObject stage(Context context, JSONObject payload) {
         Context app = context.getApplicationContext();
         SharedPreferences p = prefs(app);
         // Fail closed: if parsing or disk writing fails, a previous snapshot must not be
@@ -201,7 +204,7 @@ final class GarajimDriveBackupStore {
     }
 
     /** Entry point for foreground commands after Google authorization has succeeded. */
-    static JSONObject execute(Context context, String token, String command, JSONObject payload) throws Exception {
+    static synchronized JSONObject execute(Context context, String token, String command, JSONObject payload) throws Exception {
         Context app = context.getApplicationContext();
         if ("list".equals(command)) return listBackups(app, token);
         if ("download".equals(command)) return downloadBackup(app, token, payload.optString("fileId", ""));
@@ -247,7 +250,7 @@ final class GarajimDriveBackupStore {
         return errorResult("UNKNOWN_COMMAND", "Bilinmeyen Google Drive işlemi.");
     }
 
-    static JSONObject runScheduledBackup(Context context, String token) throws Exception {
+    static synchronized JSONObject runScheduledBackup(Context context, String token) throws Exception {
         Context app = context.getApplicationContext();
         SharedPreferences p = prefs(app);
         if (!p.getBoolean(KEY_ENABLED, false)) return errorResult("DISABLED", "Drive eşitlemesi kapalı.");
@@ -286,7 +289,7 @@ final class GarajimDriveBackupStore {
         return saved;
     }
 
-    private static JSONObject syncCanonical(Context context, String token, String json, boolean force) throws Exception {
+    private static synchronized JSONObject syncCanonical(Context context, String token, String json, boolean force) throws Exception {
         Context app = context.getApplicationContext();
         validateBackup(json);
         SharedPreferences p = prefs(app);
