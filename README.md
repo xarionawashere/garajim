@@ -10,7 +10,7 @@
 
 Garajım, araç sahipliğinin günlük takibini tek bir yerde toplar: aracını tanımla, bakım planını ve hatırlatmalarını düzenle, yakıt ile masrafları kaydet ve zaman içindeki değişimi gör. GPS sürüş kaydı ve uyumlu Wear OS saat kontrolleri bu günlük araç defterini tamamlar.
 
-**Kaynak sürümü: 1.4.7.** Bu depo Android telefon uygulamasını ve ayrı Wear OS uygulamasını üretmek için gereken kaynakları içerir. Telefon ve saat paketleri aynı sürüm numarasıyla üretilir. Etiketli bir sürümün test ve imzalı derleme adımları başarılı olursa iki APK, GitHub Releases sayfasında kalıcı indirme dosyaları olarak yayımlanır.
+**Kaynak sürümü: 1.4.8.** Bu depo Android telefon uygulamasını ve ayrı Wear OS uygulamasını üretmek için gereken kaynakları içerir. Telefon ve saat paketleri aynı sürüm numarasıyla üretilir. Etiketli bir sürümün test ve imzalı derleme adımları başarılı olursa iki APK, GitHub Releases sayfasında kalıcı indirme dosyaları olarak yayımlanır.
 
 ## Günlük kullanımın ana akışı
 
@@ -129,16 +129,22 @@ Depo kökünde sırasıyla çalıştır:
 npm run build:web
 npm test</code></pre>
 
+Kaynak `index.html` artık ekranların doğrudan yazıldığı tam bir sayfa değil; `src/views/` içindeki HTML parçalarını birleştiren bir kabuk/template dosyasıdır. CSS kaynakları `src/css/` altında tutulur. Önizleme veya paketleme için `npm run build:web` çalıştır; açılabilir, çevrimdışı WebView sayfası `www/index.html` konumunda üretilir. Kök `index.html` dosyasını doğrudan açmak include direktiflerini çözmez.
+
 GitHub Actions kilitli bağımlılık listesini kurar, yerel web paketini oluşturur ve otomatik kontrolleri çalıştırır. Başarısız testte APK adımlarına geçilmez. Normal derlemeler iki APK'yı süreli Actions Artifacts olarak sunar. `vMAJOR.MINOR.PATCH` etiketi ise testler ve imzalı Android derlemesi başarılı olduktan sonra iki APK'yı SHA-256 özetiyle GitHub Release'e yükler. Telefon ve saat `versionCode`/`versionName` değerleri aynı sürümden üretilir. Kaynak testleri gerçek cihaz GPS'i, izinleri, pil davranışını ve ekran kullanımını doğrulamaz.
 
 ### Kaynak yapısı
 
 | Alan | İçerik |
 |---|---|
-| index.html, src/js/ | Telefon arayüzü ve garaj, bakım, yedekleme, sürüş, navigasyon, Studio ve başarım özellikleri |
+| index.html | Tema ilk çizim ayarı, sayfa metadata'sı, CSS bağlantıları, görünüm include listesi ve classic script sırası |
+| src/views/ | Garaj, sosyal, Studio, sürüş haritası, modallar, navigasyon ve onboarding için HTML parçaları |
+| src/css/ | Temel tasarım kuralları, bileşenler, temalar, rozetler, garaj, keşif ve Studio stilleri |
+| src/js/ | Telefon arayüzü, veri yönetimi ve garaj, bakım, yedekleme, sürüş, navigasyon, Studio ve başarım davranışları |
+| scripts/assemble-html.js | Kaynak HTML parçalarını güvenli doğrulamalarla build/test sırasında birleştirir |
 | native-android/ | Capacitor Android köprüsü, sürüş foreground servisi, medya kontrolü, widget, hatırlatma ve Wear OS bağlantısı |
 | native-wear/ | Wear OS arayüzü, sürüş kontrolleri ve mini rota çizimi |
-| build-web.js | Web kaynaklarını derlemeye ve gerekli arayüz kütüphanelerini yerel pakete koymaya hazırlar |
+| build-web.js | HTML şablonunu birleştirir; JavaScript/CSS kaynaklarını ve gerekli arayüz kütüphanelerini çevrimdışı pakete koyar |
 | package.json / package-lock.json | Doğrudan bağımlılıkları ve tekrarlanabilir kurulum için sabitlenmiş sürümleri tanımlar |
 | scripts/ci-version.py | Telefon ve Wear OS APK sürüm numaralarını tek kaynaktan üretir |
 | .github/workflows/build-apk.yml | Testleri çalıştırır, telefon ve Wear OS sürümlerini eşitler, iki APK'yı derler ve etiketli sürümlerde GitHub Release yayımlar |
