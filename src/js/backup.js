@@ -40,7 +40,9 @@ function backupReadJson(key) {
   }
   function rideExtrasMerge(x) {
     const get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
-    const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+    // During restore, storage errors must reach importData so it can roll back the whole
+    // import. Silently swallowing quota errors would report a partial restore as success.
+    const set = (k, v) => localStorage.setItem(k, JSON.stringify(v));
     const mergeList = (k, inc, cap) => { if (!Array.isArray(inc)) return; const cur = Array.isArray(get(k)) ? get(k) : [], have = new Set(cur.map(o => o && o.id)); set(k, cur.concat(inc.filter(o => o && o.id && !have.has(o.id))).slice(0, cap)); };
     mergeList(RIDE_PIN_KEY, x.pins, 300); mergeList(RIDE_CARDS_KEY, x.cards, 150);
     if (x.dna && !get(RIDE_DNA_KEY)) set(RIDE_DNA_KEY, x.dna);
@@ -143,10 +145,14 @@ function backupReadJson(key) {
           const localStudio = (typeof studioProjectsGet === 'function' ? studioProjectsGet() : []);
           const knownStudio = new Set(localStudio.map(p => String(p.id)));
           const importedStudio = raw.studioProjects.filter(p => p && p.id && !knownStudio.has(String(p.id))).slice(0, 80);
-          try { localStorage.setItem('garaj_studio_projects', JSON.stringify(localStudio.concat(importedStudio).slice(0, 80))); } catch (e) { toast('Araçlar yüklendi; Studio projeleri depolama sınırı nedeniyle eklenemedi.'); }
+          localStorage.setItem('garaj_studio_projects', JSON.stringify(localStudio.concat(importedStudio).slice(0, 80)));
         }
-        if (bundle && raw.parking && typeof raw.parking.lat === 'number' && !parkGet()) { try { localStorage.setItem(PARK_KEY, JSON.stringify(raw.parking)); } catch (x) {} }
-        if (bundle && raw.rideSettings && !localStorage.getItem('garaj_ride_settings')) { try { localStorage.setItem('garaj_ride_settings', JSON.stringify(raw.rideSettings)); } catch (x) {} }
+        if (bundle && raw.parking && typeof raw.parking.lat === 'number' && !parkGet()) {
+          localStorage.setItem(PARK_KEY, JSON.stringify(raw.parking));
+        }
+        if (bundle && raw.rideSettings && !localStorage.getItem('garaj_ride_settings')) {
+          localStorage.setItem('garaj_ride_settings', JSON.stringify(raw.rideSettings));
+        }
         // Sadece boş cihazda varsayılanları tamamla; mevcut tema/hatırlatma tercihlerini ezme.
         let restoredPreferences = false;
         if (bundle && raw.preferences && typeof raw.preferences === 'object') {
@@ -165,15 +171,14 @@ function backupReadJson(key) {
           const safeDraft = { startedAt: d.startedAt, dist: Math.max(0, Number(d.dist) || 0), elapsed: Math.max(0, Number(d.elapsed) || 0),
             maxSpeed: Math.max(0, Number(d.maxSpeed) || 0), pts, startCoord: d.startCoord || null, running: false, paused: true,
             vehicleId: d.vehicleId == null ? null : String(d.vehicleId) };
-          try { localStorage.setItem('garaj_ride_draft', JSON.stringify(safeDraft)); restoredDraft = true; } catch (x) {}
+          localStorage.setItem('garaj_ride_draft', JSON.stringify(safeDraft));
+          restoredDraft = true;
         }
         if (bundle && raw.pendingRide && raw.pendingRide.id && !localStorage.getItem('garaj_ride_watch_pending')
             && (!ride.pendingSummary || ride.pendingSummary._previewOnly)) {
-          try {
-            localStorage.setItem('garaj_ride_watch_pending', JSON.stringify(raw.pendingRide));
-            ride.pendingSummary = raw.pendingRide;
-            restoredPending = true;
-          } catch (x) {}
+          localStorage.setItem('garaj_ride_watch_pending', JSON.stringify(raw.pendingRide));
+          ride.pendingSummary = raw.pendingRide;
+          restoredPending = true;
         }
         persist(); renderList();
         if (restoredPreferences) { try { applyTheme(); } catch (x) {} }
@@ -192,6 +197,9 @@ function backupReadJson(key) {
             alert('Geri yükleme başarısız oldu; otomatik geri alma tamamlanamadı. Uygulamayı kapatmadan önce ekranda görünen durumu ve yedek dosyanı koru.');
             return;
           }
+          // Restore device-side widgets/watch vehicle state best-effort after local rollback.
+          try { if (typeof syncNative === 'function') syncNative(); } catch (syncError) {}
+          try { if (typeof renderList === 'function') renderList(); } catch (renderError) {}
           if (error && typeof error.message === 'string' && error.message.startsWith('Sürüş kayıtları depolama alanına yazılamadı')) {
             alert(error.message);
           } else {
