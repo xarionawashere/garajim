@@ -50,20 +50,76 @@ function backupReadJson(key) {
   }
   // Sürüşleri kimliğe göre birleştir: mevcut sürüşler asla silinmez
   function mergeRides(incoming) {
-    const have = new Set(getAllRides().map(r => r.id));
-    let all = getAllRides().concat(incoming.filter(r => r && r.id && r.date && !have.has(r.id)));
-    all.sort((a, b) => new Date(b.date) - new Date(a.date));
-    all = all.slice(0, 150);
+    const existing = getAllRides();
+    const records = Array.isArray(incoming) ? incoming : [];
+    const seen = new Set(existing.filter(r => r && r.id != null).map(r => String(r.id)));
+    const additions = [];
+
+    // A backup can contain repeated IDs, malformed entries, or invalid dates.
+    // Deduplicate while collecting so duplicates inside this same import are not re-added.
+    for (const r of records) {
+      if (!r || typeof r !== 'object' || Array.isArray(r) || r.id == null || !String(r.id).trim() || !r.date) continue;
+      if (!Number.isFinite(new Date(r.date).getTime())) continue;
+      const id = String(r.id);
+      if (seen.has(id)) continue;
+      seen.add(id);
+      additions.push(r);
+    }
+
+    // Keep the newest incoming items first so a storage limit only omits older imported
+    // items. Existing on-device rides are never discarded to make room for a backup.
+    additions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    let retained = additions;
     for (;;) {
-      try { localStorage.setItem('garaj_rides', JSON.stringify(all)); break; }
-      catch (e) { if (all.length <= 1) break; all = all.slice(0, Math.max(1, all.length - 5)); }
+      const all = existing.concat(retained).sort((a, b) => {
+        const at = a && a.date ? new Date(a.date).getTime() : NaN;
+        const bt = b && b.date ? new Date(b.date).getTime() : NaN;
+        if (!Number.isFinite(at)) return Number.isFinite(bt) ? 1 : 0;
+        if (!Number.isFinite(bt)) return -1;
+        return bt - at;
+      });
+      try {
+        localStorage.setItem('garaj_rides', JSON.stringify(all));
+        return { imported: retained.length, omittedForStorage: additions.length - retained.length };
+      } catch (e) {
+        if (retained.length === 0) {
+          throw new Error('Sürüş kayıtları depolama alanına yazılamadı. Mevcut sürüş kayıtları korundu.');
+        }
+        retained = retained.slice(0, Math.max(0, retained.length - 5));
+      }
     }
   }
+
+  // Back up every localStorage entry before a restore. If any uncaught step fails,
+  // the import handler can put the previous local state back instead of leaving a
+  // half-imported mixture of vehicles, rides, settings, and recovery records.
+  function backupSnapshotLocalStorage() {
+    const snapshot = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key != null) snapshot.push([key, localStorage.getItem(key)]);
+    }
+    return snapshot;
+  }
+
+  function backupRestoreLocalStorage(snapshot) {
+    const keys = [];
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const key = localStorage.key(i);
+      if (key != null) keys.push(key);
+    }
+    keys.forEach(key => localStorage.removeItem(key));
+    snapshot.forEach(([key, value]) => localStorage.setItem(key, value == null ? '' : value));
+  }
+
   function importData(e) {
     const file = e.target.files[0];
     if (!file) return;
     const r = new FileReader();
     r.onload = () => {
+      let storageSnapshot = null;
+      let vehiclesBefore = null;
+      let pendingRideBefore = null;
       try {
         const raw = JSON.parse(r.result);
         const bundle = raw && !Array.isArray(raw) && raw.app === 'garajim' && Array.isArray(raw.vehicles);
@@ -72,8 +128,11 @@ function backupReadJson(key) {
         if (!data.every(v => v && typeof v === 'object' && !Array.isArray(v))) throw new Error('Her araç kaydı nesne olmalı');
         const rides = bundle && Array.isArray(raw.rides) ? raw.rides : [];
         if (!confirm(data.length + ' araç' + (rides.length ? ' ve ' + rides.length + ' sürüş' : '') + ' yüklenecek. Araç listen yenisiyle değişir; cihazdaki kayıtlı sürüşlerin korunur. Devam?')) return;
+        storageSnapshot = backupSnapshotLocalStorage();
+        vehiclesBefore = vehicles;
+        try { pendingRideBefore = ride && ride.pendingSummary; } catch (e) {}
         vehicles = data.map(v => ({...v, id: v.id || ('import-' + Math.random().toString(36).slice(2) + Date.now().toString(36))}));
-        if (rides.length) mergeRides(rides);
+        const rideMerge = rides.length ? mergeRides(rides) : { imported: 0, omittedForStorage: 0 };
         if (bundle && raw.extras) rideExtrasMerge(raw.extras);
         if (bundle && Array.isArray(raw.studioProjects)) {
           const localStudio = (typeof studioProjectsGet === 'function' ? studioProjectsGet() : []);
@@ -117,8 +176,26 @@ function backupReadJson(key) {
         if (restoredDraft) setTimeout(() => { try { rideTryRecover(); } catch (x) {} }, 250);
         const recovery = [restoredDraft ? 'yarım sürüş taslağı' : '', restoredPending ? 'bekleyen sürüş özeti' : ''].filter(Boolean);
         try { achievementEvaluate('import', { silent: true }); } catch (x) {}
-        toast('Geri yükleme tamam' + (rides.length ? ' · ' + rides.length + ' sürüş' : '') + (recovery.length ? ' · ' + recovery.join(' + ') : ''));
-      } catch { alert('Geçersiz dosya'); }
+        toast('Geri yükleme tamam' + (rides.length ? ' · ' + rideMerge.imported + ' yeni sürüş' : '') + (rideMerge.omittedForStorage ? ' · depolama sınırı nedeniyle ' + rideMerge.omittedForStorage + ' sürüş eklenemedi' : '') + (recovery.length ? ' · ' + recovery.join(' + ') : ''));
+      } catch (error) {
+        if (storageSnapshot !== null) {
+          vehicles = vehiclesBefore;
+          try { if (ride) ride.pendingSummary = pendingRideBefore; } catch (e) {}
+          try {
+            backupRestoreLocalStorage(storageSnapshot);
+          } catch (rollbackError) {
+            alert('Geri yükleme başarısız oldu; otomatik geri alma tamamlanamadı. Uygulamayı kapatmadan önce ekranda görünen durumu ve yedek dosyanı koru.');
+            return;
+          }
+          if (error && typeof error.message === 'string' && error.message.startsWith('Sürüş kayıtları depolama alanına yazılamadı')) {
+            alert(error.message);
+          } else {
+            alert('Geri yükleme başarısız oldu. Cihazdaki önceki yerel kayıtlar korundu.');
+          }
+        } else {
+          alert('Geçersiz dosya');
+        }
+      }
     };
     r.readAsText(file);
     e.target.value = '';
