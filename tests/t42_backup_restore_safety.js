@@ -102,8 +102,9 @@ async function importBundle(window, bundle) {
     ok(stored.length === originalRides.length + 1, 'bir benzersiz geçerli kayıt eklenir ve diğer kayıtlar korunur');
     window.close();
 
-    // Simulate a storage exception after the ride merge but while saving the vehicle list.
-    // The import must roll localStorage back to its exact pre-import state.
+    // Inject an uncaught rendering failure after persist() has already written the new
+    // vehicle list and mergeRides() has written the imported ride. This exercises rollback
+    // after multiple local mutations without relying on Storage object's host methods.
     const rollbackCaptures = {};
     const rollbackSeed = {
       garaj_v4: [{ id: 'vehicle-before', plate: '35 ABC 321' }],
@@ -112,22 +113,7 @@ async function importBundle(window, bundle) {
     const rollbackWindow = await makeWindow(rollbackSeed, rollbackCaptures);
     const oldRidesJson = rollbackWindow.localStorage.getItem('garaj_rides');
     const oldVehiclesJson = rollbackWindow.localStorage.getItem('garaj_v4');
-    const originalSetItem = rollbackWindow.localStorage.setItem.bind(rollbackWindow.localStorage);
-    let throwOnce = true;
-    Object.defineProperty(rollbackWindow.localStorage, 'setItem', {
-      configurable: true,
-      writable: true,
-      value(key, value) {
-        if (key === 'garaj_v4' && throwOnce) {
-          throwOnce = false;
-          const error = new Error('simulated storage quota failure');
-          error.name = 'QuotaExceededError';
-          error.code = 22;
-          throw error;
-        }
-        return originalSetItem(key, value);
-      }
-    });
+    rollbackWindow.renderList = function () { throw new Error('simulated failure after persistent write'); };
     await importBundle(rollbackWindow, {
       app: 'garajim', version: 4, exportedAt: new Date().toISOString(),
       vehicles: [{ id: 'vehicle-after', plate: '06 NEW 456' }],
