@@ -726,15 +726,34 @@ let vehicles = JSON.parse(localStorage.getItem('garaj_v4') || '[]');
   // ---------- OTOMATİK YEDEK ----------
   const AUTO_KEY = 'garaj_auto_backups';
   const AUTO_ON = 'garaj_auto_backup_on';
+  const AUTO_INTERVAL_KEY = 'garaj_auto_backup_interval_days';
+  const AUTO_INTERVALS = [1, 3, 7, 14, 30];
 
   function isAutoBackupOn() { return localStorage.getItem(AUTO_ON) === '1'; }
+  function getAutoBackupIntervalDays() {
+    const value = Number(localStorage.getItem(AUTO_INTERVAL_KEY) || 1);
+    return AUTO_INTERVALS.includes(value) ? value : 1;
+  }
+
+  function setAutoBackupInterval(value) {
+    const days = Number(value);
+    if (!AUTO_INTERVALS.includes(days)) { toast('Geçersiz yedekleme aralığı'); updateAutoBackupUI(); return; }
+    localStorage.setItem(AUTO_INTERVAL_KEY, String(days));
+    updateAutoBackupUI();
+    try {
+      if (window.GarajimDrive && typeof window.GarajimDrive.configureSchedule === 'function') {
+        window.GarajimDrive.configureSchedule(days);
+      }
+    } catch (e) {}
+    toast('Otomatik yedek aralığı: ' + (days === 7 ? 'haftalık' : days === 14 ? 'iki haftada bir' : days === 30 ? 'aylık' : days + ' günde bir'));
+  }
 
   function toggleAutoBackup() {
     const on = !isAutoBackupOn();
     localStorage.setItem(AUTO_ON, on ? '1' : '0');
     updateAutoBackupUI();
-    if (on) { runAutoBackup(true); toast('Otomatik yedek açıldı'); }
-    else toast('Otomatik yedek kapandı');
+    if (on) { runAutoBackup(true); toast('Cihaz içi otomatik yedek açıldı'); }
+    else toast('Cihaz içi otomatik yedek kapandı');
   }
 
   function getAutoBackups() {
@@ -746,22 +765,27 @@ let vehicles = JSON.parse(localStorage.getItem('garaj_v4') || '[]');
     if (!isAutoBackupOn() && !force) return;
     try {
       let list = getAutoBackups();
-      const today = todayStr();
-      // Aynı gün içinde tek anlık kopya (force değilse)
-      if (!force && list[0] && list[0].date === today) return;
-      list.unshift({
-        date: today,
-        time: new Date().toISOString(),
+      const now = Date.now();
+      const days = getAutoBackupIntervalDays();
+      const lastMs = list[0] && Date.parse(list[0].time || list[0].date || '');
+      if (!force && Number.isFinite(lastMs) && now - lastMs < days * 86400000) return;
+      const entry = {
+        date: todayStr(),
+        time: new Date(now).toISOString(),
         count: vehicles.length,
+        scope: 'vehicles-only',
         data: vehicles
-      });
-      list = list.slice(0, 7); // son 7 yedek
+      };
+      list.unshift(entry);
+      list = list.slice(0, 7); // Yerel hızlı kopyalar: en fazla son 7 araç listesi.
       localStorage.setItem(AUTO_KEY, JSON.stringify(list));
       updateAutoBackupUI();
     } catch (e) {
-      // kota doluysa eski yedekleri silip dene
+      // Depolama kotası dolduğunda eski kopyaları azalt; mevcut araç verisine dokunma.
       try {
-        localStorage.setItem(AUTO_KEY, JSON.stringify([{ date: todayStr(), time: new Date().toISOString(), count: vehicles.length, data: vehicles }]));
+        const entry = { date: todayStr(), time: new Date().toISOString(), count: vehicles.length, scope: 'vehicles-only', data: vehicles };
+        localStorage.setItem(AUTO_KEY, JSON.stringify([entry]));
+        updateAutoBackupUI();
       } catch (e2) {}
     }
   }
@@ -771,36 +795,41 @@ let vehicles = JSON.parse(localStorage.getItem('garaj_v4') || '[]');
     const st = document.getElementById('autoBackupStatus');
     if (!btn || !st) return;
     const on = isAutoBackupOn();
+    const days = getAutoBackupIntervalDays();
+    const interval = days === 7 ? 'haftalık' : days === 14 ? 'iki haftada bir' : days === 30 ? 'aylık' : days + ' günde bir';
     btn.textContent = on ? 'Açık' : 'Kapalı';
     btn.classList.toggle('active', on);
+    const select = document.getElementById('autoBackupInterval');
+    if (select) select.value = String(days);
     const list = getAutoBackups();
-    if (!list.length) st.textContent = on ? 'Henüz yedek yok — ilk kayıtta oluşacak' : 'Kapalı';
+    if (!list.length) st.textContent = on ? 'İlk yerel araç kopyası hazırlanacak · ' + interval : 'Kapalı · yerel kopyalar korunuyor';
     else {
       const last = list[0];
-      st.textContent = `Son otomatik: ${last.date} · ${last.count} araç · ${list.length} kopya saklı (yalnızca araç listesi)`;
+      st.textContent = 'Son yerel: ' + (last.date || 'bilinmiyor') + ' · ' + (Number(last.count) || 0) +
+        ' araç · ' + list.length + '/7 kopya · ' + interval + ' · yalnızca araç listesi';
     }
   }
 
   function restoreAutoBackup() {
     const list = getAutoBackups();
-    if (!list.length) { toast('Otomatik yedek yok'); return; }
-    const msg = list.map((b, i) => `${i + 1}) ${b.date} — ${b.count} araç`).join('\n');
-    const pick = prompt('Hangi yedeği yükleyelim?\n\n' + msg + '\n\nNumara yaz (1 = en yeni):', '1');
+    if (!list.length) { toast('Yerel otomatik yedek yok'); return; }
+    const msg = list.map((b, i) => (i + 1) + ') ' + (b.date || 'tarihsiz') + ' — ' + (Number(b.count) || 0) + ' araç').join('\\n');
+    const pick = prompt('Hangi yerel araç kopyasını yükleyelim?\\n\\n' + msg + '\\n\\nNumara yaz (1 = en yeni):', '1');
     const idx = Number(pick) - 1;
-    if (isNaN(idx) || !list[idx]) { toast('İptal'); return; }
-    if (!confirm(`${list[idx].date} tarihli yedek yüklenecek. Mevcut veri değişir. Devam?`)) return;
-    vehicles = list[idx].data || [];
+    if (pick == null || !list[idx]) { toast('İşlem iptal edildi'); return; }
+    if (!confirm((list[idx].date || 'Tarihsiz') + ' tarihli yerel kopyadaki araç listesi yüklenecek. Sürüş geçmişi ve diğer veriler ayrı tutulur. Devam?')) return;
+    vehicles = Array.isArray(list[idx].data) ? list[idx].data : [];
     persist();
     renderList();
     updateNotifBadge();
-    toast('Otomatik yedekten geri yüklendi');
+    toast('Yerel araç kopyası yüklendi');
     closeSettings();
   }
 
   function downloadAutoBackup() {
     const list = getAutoBackups();
-    if (!list.length) { toast('Otomatik yedek yok'); return; }
-    saveFileToast('garajim-otomatik-' + (list[0].date || todayStr()) + '.json', 'application/json', JSON.stringify(list[0].data, null, 2), 'Otomatik yedek');
+    if (!list.length) { toast('Yerel otomatik yedek yok'); return; }
+    saveFileToast('garajim-arac-kopyasi-' + (list[0].date || todayStr()) + '.json', 'application/json', JSON.stringify(list[0].data || [], null, 2), 'Yerel araç kopyası');
   }
 
   // ---------- PWA ----------
