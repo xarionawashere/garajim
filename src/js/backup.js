@@ -56,22 +56,31 @@ function backupReadJson(key) {
     const records = Array.isArray(incoming) ? incoming : [];
     const seen = new Set(existing.filter(r => r && r.id != null).map(r => String(r.id)));
     const additions = [];
+    let omittedInvalid = 0, omittedDuplicate = 0;
 
     // A backup can contain repeated IDs, malformed entries, or invalid dates.
     // Deduplicate while collecting so duplicates inside this same import are not re-added.
     for (const r of records) {
       if (!r || typeof r !== 'object' || Array.isArray(r) ||
-          (typeof r.id !== 'string' && typeof r.id !== 'number') || !String(r.id).trim() || !r.date) continue;
-      if (!Number.isFinite(new Date(r.date).getTime())) continue;
+          (typeof r.id !== 'string' && typeof r.id !== 'number') || !String(r.id).trim() || !r.date ||
+          !Number.isFinite(new Date(r.date).getTime())) {
+        omittedInvalid++;
+        continue;
+      }
       const id = String(r.id);
-      if (seen.has(id)) continue;
+      if (seen.has(id)) {
+        omittedDuplicate++;
+        continue;
+      }
       seen.add(id);
       additions.push(r);
     }
 
     // If all imported rides are duplicates or invalid, preserve the original storage
     // bytes rather than pointlessly rewriting the existing record list.
-    if (additions.length === 0) return { imported: 0, omittedForStorage: 0 };
+    if (additions.length === 0) {
+      return { imported: 0, omittedForStorage: 0, omittedInvalid, omittedDuplicate };
+    }
 
     // Keep the newest incoming items first so a storage limit only omits older imported
     // items. Existing on-device rides are never discarded to make room for a backup.
@@ -87,7 +96,7 @@ function backupReadJson(key) {
       });
       try {
         localStorage.setItem('garaj_rides', JSON.stringify(all));
-        return { imported: retained.length, omittedForStorage: additions.length - retained.length };
+        return { imported: retained.length, omittedForStorage: additions.length - retained.length, omittedInvalid, omittedDuplicate };
       } catch (e) {
         if (retained.length === 0) {
           throw new Error('Sürüş kayıtları depolama alanına yazılamadı. Mevcut sürüş kayıtları korundu.');
@@ -139,7 +148,7 @@ function backupReadJson(key) {
         vehiclesBefore = vehicles;
         try { pendingRideBefore = ride && ride.pendingSummary; } catch (e) {}
         vehicles = data.map(v => ({...v, id: v.id || ('import-' + Math.random().toString(36).slice(2) + Date.now().toString(36))}));
-        const rideMerge = rides.length ? mergeRides(rides) : { imported: 0, omittedForStorage: 0 };
+        const rideMerge = rides.length ? mergeRides(rides) : { imported: 0, omittedForStorage: 0, omittedInvalid: 0, omittedDuplicate: 0 };
         if (bundle && raw.extras) rideExtrasMerge(raw.extras);
         if (bundle && Array.isArray(raw.studioProjects)) {
           const localStudio = (typeof studioProjectsGet === 'function' ? studioProjectsGet() : []);
@@ -186,7 +195,12 @@ function backupReadJson(key) {
         if (restoredDraft) setTimeout(() => { try { rideTryRecover(); } catch (x) {} }, 250);
         const recovery = [restoredDraft ? 'yarım sürüş taslağı' : '', restoredPending ? 'bekleyen sürüş özeti' : ''].filter(Boolean);
         try { achievementEvaluate('import', { silent: true }); } catch (x) {}
-        toast('Geri yükleme tamam' + (rides.length ? ' · ' + rideMerge.imported + ' yeni sürüş' : '') + (rideMerge.omittedForStorage ? ' · depolama sınırı nedeniyle ' + rideMerge.omittedForStorage + ' sürüş eklenemedi' : '') + (recovery.length ? ' · ' + recovery.join(' + ') : ''));
+        toast('Geri yükleme tamam' +
+          (rides.length ? ' · ' + rideMerge.imported + ' yeni sürüş' : '') +
+          (rideMerge.omittedForStorage ? ' · depolama sınırı nedeniyle ' + rideMerge.omittedForStorage + ' sürüş eklenemedi' : '') +
+          (rideMerge.omittedInvalid ? ' · ' + rideMerge.omittedInvalid + ' geçersiz sürüş kaydı atlandı' : '') +
+          (rideMerge.omittedDuplicate ? ' · ' + rideMerge.omittedDuplicate + ' yinelenen sürüş kaydı atlandı' : '') +
+          (recovery.length ? ' · ' + recovery.join(' + ') : ''));
       } catch (error) {
         if (storageSnapshot !== null) {
           vehicles = vehiclesBefore;
