@@ -223,7 +223,12 @@ final class GarajimDriveBackupStore {
         }
         if ("snapshot".equals(command)) {
             String json;
-            if (payload.optBoolean("useStagedSnapshot", false)) {
+            if (payload.optBoolean("preserveOnly", false)) {
+                // Preserve remote bytes as a dated Drive snapshot without touching the
+                // current local queue or its stage-validity state.
+                json = payload.optString("data", "");
+                validateBackup(json);
+            } else if (payload.optBoolean("useStagedSnapshot", false)) {
                 if (prefs(app).getBoolean(KEY_STAGE_INVALID, false)) {
                     return errorResult("STAGE_INVALID", "En yeni yerel tam yedek hazırlanamadı; tarihli kopya oluşturulmadı.");
                 }
