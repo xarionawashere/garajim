@@ -65,6 +65,12 @@ async function importBundle(window, bundle) {
   await new Promise(resolve => setTimeout(resolve, 300));
 }
 
+async function importRaw(window, raw) {
+  const file = new window.File([raw], 'garajim-backup.json', { type: 'application/json' });
+  window.importData({ target: { files: [file], value: 'garajim-backup.json' } });
+  await new Promise(resolve => setTimeout(resolve, 300));
+}
+
 (async () => {
   try {
     // File-size guard must run before FileReader and leave all existing local data untouched.
@@ -77,6 +83,21 @@ async function importBundle(window, bundle) {
     ok((sizeCaptures.alerts || []).some(message => message.includes('çok büyük')), 'büyük yedek dosyası anlaşılır hata verir');
     ok(fakeInput.value === '', 'dosya seçici aynı dosyanın yeniden seçilebilmesi için temizlenir');
     sizeWindow.close();
+
+    // Invalid JSON and wrong-typed bundle sections must not mutate the local garage.
+    const malformedCaptures = {};
+    const malformedWindow = await makeWindow({ garaj_v4: [{ id: 'malformed-guard-vehicle', plate: '04 SAFE 004' }] }, malformedCaptures);
+    const malformedBefore = malformedWindow.localStorage.getItem('garaj_v4');
+    await importRaw(malformedWindow, '{ definitely not json');
+    ok(malformedWindow.localStorage.getItem('garaj_v4') === malformedBefore, 'bozuk JSON mevcut araç verisini değiştirmez');
+    ok((malformedCaptures.alerts || []).some(message => message.includes('JSON') || message.includes('Geçersiz')), 'bozuk JSON için kullanıcıya hata gösterilir');
+    await importBundle(malformedWindow, {
+      app: 'garajim', version: 4, exportedAt: new Date().toISOString(),
+      vehicles: [{ id: 'wrong-section-vehicle', plate: '05 NEW 005' }], rides: {}
+    });
+    ok(malformedWindow.localStorage.getItem('garaj_v4') === malformedBefore, 'yanlış tipte sürüş bölümü araç listesini değiştirmez');
+    ok((malformedCaptures.alerts || []).some(message => message.includes('sürüş bölümü geçersiz')), 'yanlış tipte yedek bölümü açıkça raporlanır');
+    malformedWindow.close();
 
     // Bundle section limits reject pathological arrays before confirmation or writes.
     const limitCaptures = {};
