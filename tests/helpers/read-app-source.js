@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { assembleHtml } = require('../../scripts/assemble-html');
 
-const APP_MODULES = ['core.js', 'garage.js', 'backup.js', 'settings.js', 'achievements.js', 'ride-dna.js', 'ride-session.js', 'navigation.js', 'journey-tools.js', 'assistant.js', 'studio.js', 'app-boot.js'];
+const APP_MODULES = ['core.js', 'garage.js', 'backup.js', 'drive-backup.js', 'settings.js', 'achievements.js', 'ride-dna.js', 'ride-session.js', 'navigation.js', 'journey-tools.js', 'assistant.js', 'studio.js', 'app-boot.js'];
 const APP_STYLES = ['base.css', 'components.css', 'themes.css', 'premium.css', 'achievements.css', 'garage.css', 'discovery.css', 'studio.css'];
 const newline = String.fromCharCode(10);
 
