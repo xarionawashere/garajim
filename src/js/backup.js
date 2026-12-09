@@ -133,6 +133,9 @@ function backupReadJson(key) {
     if (!file) return;
     const r = new FileReader();
     r.onload = () => {
+      if (window.GarajimDrive && typeof window.GarajimDrive.beginImport === 'function') {
+        try { window.GarajimDrive.beginImport(); } catch (e) {}
+      }
       let storageSnapshot = null;
       let vehiclesBefore = null;
       let pendingRideBefore = null;
@@ -144,7 +147,10 @@ function backupReadJson(key) {
         if (!Array.isArray(data) || data.length > 500) throw new Error('Dosya biçimi veya kayıt sayısı geçersiz');
         if (!data.every(v => v && typeof v === 'object' && !Array.isArray(v))) throw new Error('Her araç kaydı nesne olmalı');
         const rides = bundle && Array.isArray(raw.rides) ? raw.rides : [];
-        if (!confirm(data.length + ' araç' + (rides.length ? ' ve ' + rides.length + ' sürüş' : '') + ' yüklenecek. Araç listen yenisiyle değişir; cihazdaki kayıtlı sürüşlerin korunur. Devam?')) return;
+        if (!confirm(data.length + ' araç' + (rides.length ? ' ve ' + rides.length + ' sürüş' : '') + ' yüklenecek. Araç listen yenisiyle değişir; cihazdaki kayıtlı sürüşlerin korunur. Devam?')) {
+          if (window.GarajimDrive && typeof window.GarajimDrive.finishImport === 'function') { try { window.GarajimDrive.finishImport(false); } catch (e) {} }
+          return;
+        }
         storageSnapshot = backupSnapshotLocalStorage();
         vehiclesBefore = vehicles;
         try { pendingRideBefore = ride && ride.pendingSummary; } catch (e) {}
@@ -216,6 +222,7 @@ function backupReadJson(key) {
           (rideMerge.omittedDuplicate ? ' · ' + rideMerge.omittedDuplicate + ' yinelenen sürüş kaydı atlandı' : '') +
           (omittedStudioProjects ? ' · depolama sınırı nedeniyle ' + omittedStudioProjects + ' Studio projesi eklenemedi' : '') +
           (recovery.length ? ' · ' + recovery.join(' + ') : ''));
+        if (window.GarajimDrive && typeof window.GarajimDrive.finishImport === 'function') { try { window.GarajimDrive.finishImport(true); } catch (e) {} }
       } catch (error) {
         if (storageSnapshot !== null) {
           vehicles = vehiclesBefore;
@@ -224,6 +231,7 @@ function backupReadJson(key) {
             backupRestoreLocalStorage(storageSnapshot);
           } catch (rollbackError) {
             alert('Geri yükleme başarısız oldu; otomatik geri alma tamamlanamadı. Uygulamayı kapatmadan önce ekranda görünen durumu ve yedek dosyanı koru.');
+            if (window.GarajimDrive && typeof window.GarajimDrive.finishImport === 'function') { try { window.GarajimDrive.finishImport(false); } catch (e) {} }
             return;
           }
           // Restore device-side widgets/watch vehicle state best-effort after local rollback.
@@ -237,7 +245,12 @@ function backupReadJson(key) {
         } else {
           alert('Geçersiz dosya');
         }
+        if (window.GarajimDrive && typeof window.GarajimDrive.finishImport === 'function') { try { window.GarajimDrive.finishImport(false); } catch (e) {} }
       }
+    };
+    r.onerror = () => {
+      if (window.GarajimDrive && typeof window.GarajimDrive.finishImport === 'function') { try { window.GarajimDrive.finishImport(false); } catch (e) {} }
+      alert('Yedek dosyası okunamadı');
     };
     r.readAsText(file);
     e.target.value = '';
