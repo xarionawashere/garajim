@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const { readIndexWithAppSource } = require('./helpers/read-app-source');
 
 const root = path.dirname(process.argv[2] || path.join(__dirname, '..', 'index.html'));
 let failures = 0;
@@ -13,6 +14,7 @@ function read(file) {
 }
 
 const html = read('index.html');
+const assembledHtml = readIndexWithAppSource(root);
 const driveJs = read('src/js/drive-backup.js');
 const backupJs = read('src/js/backup.js');
 const coreJs = read('src/js/core.js');
@@ -29,8 +31,8 @@ try {
 } catch (error) {
   check(false, 'Drive JavaScript sözdizimi geçerli: ' + (error.message || error));
 }
-check(html.includes('id="driveBackupCard"') && html.includes('id="driveBackupsList"'), 'Google Drive yönetim paneli ve geri yükleme listesi arayüzde mevcut');
-check(['value="1">Her gün', 'value="3">3 günde bir', 'value="7">Haftalık', 'value="14">2 haftada bir', 'value="30">Aylık'].every(token => html.includes(token)), 'otomatik yedek aralıkları gün/hafta seçeneklerini içeriyor');
+check(assembledHtml.includes('id="driveBackupCard"') && assembledHtml.includes('id="driveBackupsList"'), 'Google Drive yönetim paneli ve geri yükleme listesi arayüzde mevcut');
+check(['value="1">Her gün', 'value="3">3 günde bir', 'value="7">Haftalık', 'value="14">2 haftada bir', 'value="30">Aylık'].every(token => assembledHtml.includes(token)), 'otomatik yedek aralıkları gün/hafta seçeneklerini içeriyor');
 check(driveJs.includes('function queueSync') && driveJs.includes('function flushSync') && driveJs.includes('function driveUploadLocal'), 'yerel değişiklik kuyruğu ve açık kaynak seçimi akışları mevcut');
 check(driveJs.includes('Garajim-Senkron.json') && driveJs.includes('driveRestoreFile'), 'tek kanonik dosya ve Drive yedeği geri yükleme işlemi mevcut');
 check(driveJs.includes("localStorage.getItem(SYNC_KEY) === '1'") && driveJs.includes('_nativeResult: nativeResult'), 'eşitleme için açık kullanıcı tercihi ve native yanıt kanalı mevcut');
