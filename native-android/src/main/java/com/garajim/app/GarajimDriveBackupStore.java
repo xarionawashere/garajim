@@ -666,13 +666,29 @@ final class GarajimDriveBackupStore {
 
     private static void validateBackup(String json) throws Exception {
         if (json == null || json.trim().isEmpty()) throw new IOException("Yedek verisi boş.");
+        // Reject oversized input before JSONObject parses it and creates additional in-memory copies.
+        if (utf8Length(json) > 20L * 1024L * 1024L) {
+            throw new IOException("Google Drive yedeği 20 MB sınırını aşıyor. Fotoğraf boyutlarını küçült veya yerel JSON yedeğini kullan.");
+        }
         JSONObject root = new JSONObject(json);
         if (!"garajim".equals(root.optString("app")) || root.optJSONArray("vehicles") == null) {
             throw new IOException("Yedek biçimi geçersiz; Drive'a bu dosya gönderilmedi.");
         }
-        if (json.getBytes(StandardCharsets.UTF_8).length > 80 * 1024 * 1024) {
-            throw new IOException("Yedek 80 MB sınırını aşıyor. Daha küçük bir yedek oluştur.");
+    }
+
+    private static long utf8Length(String value) {
+        long length = 0;
+        for (int i = 0; i < value.length(); i++) {
+            char ch = value.charAt(i);
+            if (ch <= 0x7f) length++;
+            else if (ch <= 0x7ff) length += 2;
+            else if (Character.isHighSurrogate(ch) && i + 1 < value.length() && Character.isLowSurrogate(value.charAt(i + 1))) {
+                length += 4;
+                i++;
+            } else length += 3;
+            if (length > 20L * 1024L * 1024L) return length;
         }
+        return length;
     }
 
     private static String readFully(InputStream input) throws IOException {
