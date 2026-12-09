@@ -299,13 +299,15 @@
     try {
       const files = await listFiles();
       const canonical = files.find(file => file.name === CANONICAL_NAME);
+      const privacyNotice = 'Bu işlem Google hesabındaki “Garajım Yedekleri” klasörüne araç profilleri, bakım/masraf kayıtları, sürüş geçmişi ve GPS rota noktaları, park bilgileri, Studio projeleri ve desteklenen ayarları içeren tam JSON yedeği gönderir. PIN, biyometri veya OAuth erişim belirteçleri yedeğe dahil edilmez. Google Drive bu verileri cihaz dışına taşır.';
       if (canonical) {
-        if (!confirm('Drive’da zaten bir Garajım-Senkron.json dosyası var. Bu cihazın verisi ana dosyanın yerine yazılacak. Önce mevcut Drive dosyası ayrı bir koruma kopyası olarak kaydedilecek. Devam?')) return;
+        if (!confirm(privacyNotice + '\n\nDrive’da zaten bir Garajım-Senkron.json dosyası var. Bu cihazın verisi ana dosyanın yerine yazılacak. Önce mevcut Drive dosyası ayrı bir koruma kopyası olarak kaydedilecek. Devam?')) return;
         const previous = await request('download', { fileId: canonical.id });
         const preserved = await request('snapshot', { data: previous.data, kind: 'manual' });
         if (!preserved.ok) throw new Error('Mevcut Drive dosyası koruma kopyasına alınamadı; üzerine yazma iptal edildi.');
       }
       const data = serializeBundle();
+      if (!canonical && !confirm(privacyNotice + '\n\nBu dosya Drive’da bulunmadığından Garajim-Senkron.json oluşturulacak. Eşitleme bu cihazdaki kayıtları bundan sonra etkinleştirdiğin sürece günceller. Devam?')) return;
       await request('stage', { data });
       const uploaded = await request('sync', { data, force: true });
       localStorage.setItem(CONNECTED_KEY, '1');
