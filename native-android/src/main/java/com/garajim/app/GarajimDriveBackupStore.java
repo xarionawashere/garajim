@@ -523,10 +523,15 @@ final class GarajimDriveBackupStore {
 
     private static JSONObject metadataForId(Context context, String token, String fileId) throws Exception {
         if (fileId == null || fileId.trim().isEmpty()) return null;
-        HttpResult response = request("GET", "https://www.googleapis.com/drive/v3/files/" + urlPath(fileId) +
-            "?fields=" + urlQuery("id,name,mimeType,modifiedTime,webViewLink,size,parents,trashed"),
-            token, null, null, null);
-        if (response.statusCode == 404) return null;
+        HttpResult response;
+        try {
+            response = request("GET", "https://www.googleapis.com/drive/v3/files/" + urlPath(fileId) +
+                "?fields=" + urlQuery("id,name,mimeType,modifiedTime,webViewLink,size,parents,trashed"),
+                token, null, null, null);
+        } catch (DriveApiException error) {
+            if (error.statusCode == 404) return null;
+            throw error;
+        }
         JSONObject out = new JSONObject(response.body);
         if (response.etag != null) out.put("_etag", response.etag);
         return out;
