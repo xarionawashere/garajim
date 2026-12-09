@@ -18,3 +18,11 @@ Araç verisi web uygulamasından `syncWidget` köprüsüyle, başarım verisi ro
 - Bildirim metni şu an genel hatırlatmadır; uygulamadaki her araç için ayrı bakım son tarihiyle native alarm eşleştirmesi yapmaz.
 
 Gerçek cihazda widget boyutları, ana ekran başlatıcısı, izinler, yenileme ve üretici pil optimizasyonu test edilmelidir.
+
+## Google Drive yedekleme
+
+- `GarajimDriveBackupStore` yerel yedek paketini uygulamanın özel dosya alanında hazırlar ve Google Drive API v3 üzerinden tek senkron dosyası ile tarihli yedek kopyalarını yönetir.
+- `GarajimDriveAutoBackupWorker` ağ gereksinimiyle WorkManager üzerinden zamanlanmış kopyaları çalıştırır; Android görevin çalışmasını geciktirebilir.
+- OAuth erişimi yerel Android AuthorizationClient ile alınır. Belirteç WebView/localStorage'a aktarılmaz.
+- Drive eşitleme açık değilse worker iptal edilir ve yerel veriler tek kaynak olarak kalır.
+- Dağıtımdan önce [Google Drive kurulum rehberindeki](../docs/GOOGLE_DRIVE_YEDEKLEME.md) Google Cloud / OAuth istemci adımları tamamlanmalı ve gerçek cihazda izin, dosya oluşturma, güncelleme ve geri yükleme sınanmalıdır.
