@@ -78,8 +78,13 @@ async function importBundle(window, bundle) {
       max: 60,
       pts: []
     }));
+    const originalStudio = Array.from({ length: 80 }, (_, index) => ({ id: 'studio-local-' + index, title: 'Local project ' + index }));
     const captures = {};
-    const window = await makeWindow({ garaj_v4: originalVehicles, garaj_rides: originalRides }, captures);
+    const window = await makeWindow({
+      garaj_v4: originalVehicles,
+      garaj_rides: originalRides,
+      garaj_studio_projects: originalStudio
+    }, captures);
     const restoreToasts = [];
     window.toast = message => restoreToasts.push(String(message));
     const incomingDate = new Date().toISOString();
@@ -92,17 +97,20 @@ async function importBundle(window, bundle) {
         { id: 'old-ride-0', vehicleId: 'old-vehicle', date: incomingDate, dist: 2000, time: 150, avg: 48, max: 80, pts: [] },
         { id: 'invalid-date-ride', vehicleId: 'backup-vehicle', date: 'not-a-date', dist: 300, time: 30, avg: 36, max: 50, pts: [] }
       ],
-      studioProjects: [], parking: null, rideSettings: null, preferences: {}, extras: null, rideDraft: null, pendingRide: null
+      studioProjects: [{ id: 'studio-imported-1', title: 'Imported project' }], parking: null, rideSettings: null, preferences: {}, extras: null, rideDraft: null, pendingRide: null
     };
     await importBundle(window, backup);
     const stored = JSON.parse(window.localStorage.getItem('garaj_rides') || '[]');
+    const storedStudio = JSON.parse(window.localStorage.getItem('garaj_studio_projects') || '[]');
     const ids = stored.map(ride => String(ride.id));
     ok(originalRides.every(ride => ids.includes(ride.id)), 'yedek içe aktarma 150 üzerindeki mevcut sürüş kayıtlarını silmez');
     ok(ids.filter(id => id === 'backup-ride-1').length === 1, 'aynı yedek içindeki yinelenen sürüş kimliği yalnızca bir kez eklenir');
     ok(ids.filter(id => id === 'old-ride-0').length === 1, 'cihazda zaten bulunan sürüş yedekten ikinci kez eklenmez');
     ok(!ids.includes('invalid-date-ride'), 'geçersiz tarihli sürüş içe aktarma sırasında atlanır');
     ok(stored.length === originalRides.length + 1, 'bir benzersiz geçerli kayıt eklenir ve diğer kayıtlar korunur');
+    ok(storedStudio.length === 80 && !storedStudio.some(project => project.id === 'studio-imported-1'), 'Studio proje sınırı mevcut projeleri korur ve fazla projeyi sessizce düşürmez');
     ok(restoreToasts.some(message => message.includes('1 yeni sürüş') && message.includes('1 geçersiz sürüş kaydı atlandı') && message.includes('2 yinelenen sürüş kaydı atlandı')), 'geri yükleme özeti eklenen, geçersiz ve yinelenen sürüş sayılarını bildirir');
+    ok(restoreToasts.some(message => message.includes('1 Studio projesi eklenemedi')), 'geri yükleme özeti Studio sınırı nedeniyle eklenemeyen projeyi bildirir');
     window.close();
 
     // Inject an uncaught rendering failure after persist() has already written the new
