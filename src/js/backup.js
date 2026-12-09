@@ -58,13 +58,18 @@ function backupReadJson(key) {
     // A backup can contain repeated IDs, malformed entries, or invalid dates.
     // Deduplicate while collecting so duplicates inside this same import are not re-added.
     for (const r of records) {
-      if (!r || typeof r !== 'object' || Array.isArray(r) || r.id == null || !String(r.id).trim() || !r.date) continue;
+      if (!r || typeof r !== 'object' || Array.isArray(r) ||
+          (typeof r.id !== 'string' && typeof r.id !== 'number') || !String(r.id).trim() || !r.date) continue;
       if (!Number.isFinite(new Date(r.date).getTime())) continue;
       const id = String(r.id);
       if (seen.has(id)) continue;
       seen.add(id);
       additions.push(r);
     }
+
+    // If all imported rides are duplicates or invalid, preserve the original storage
+    // bytes rather than pointlessly rewriting the existing record list.
+    if (additions.length === 0) return { imported: 0, omittedForStorage: 0 };
 
     // Keep the newest incoming items first so a storage limit only omits older imported
     // items. Existing on-device rides are never discarded to make room for a backup.
