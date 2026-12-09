@@ -259,6 +259,9 @@ final class GarajimDriveBackupStore {
         Context app = context.getApplicationContext();
         SharedPreferences p = prefs(app);
         if (!p.getBoolean(KEY_ENABLED, false)) return errorResult("DISABLED", "Drive eşitlemesi kapalı.");
+        if (p.getBoolean(KEY_CONFLICT, false)) {
+            return errorResult("CONFLICT", "Drive senkron dosyasında kaynak çakışması var; arka plan görevi üzerine yazmadı.");
+        }
         if (p.getBoolean(KEY_STAGE_INVALID, false)) {
             return errorResult("STAGE_INVALID", p.getString(KEY_STAGE_INVALID_REASON,
                 "En yeni yerel tam yedek doğrulanamadı; eski kuyruk Drive'a gönderilmedi."));
