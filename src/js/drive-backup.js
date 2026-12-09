@@ -45,21 +45,60 @@
     return AUTO_INTERVALS.includes(days) ? days : 7;
   }
 
+  function utf8ByteLength(value, stopAfter) {
+    let bytes = 0;
+    for (let i = 0; i < value.length; i++) {
+      const code = value.charCodeAt(i);
+      if (code <= 0x7f) bytes += 1;
+      else if (code <= 0x7ff) bytes += 2;
+      else if (code >= 0xd800 && code <= 0xdbff && i + 1 < value.length &&
+               value.charCodeAt(i + 1) >= 0xdc00 && value.charCodeAt(i + 1) <= 0xdfff) {
+        bytes += 4;
+        i++;
+      } else bytes += 3;
+      if (stopAfter && bytes > stopAfter) return bytes;
+    }
+    return bytes;
+  }
+
   function serializeBundle() {
     if (typeof backupBundle !== 'function') {
-      throw new Error('Tam yedek modülü henüz hazır değil.');
+      const error = new Error('Tam yedek modülü henüz hazır değil.');
+      error.code = 'BUNDLE_INVALID';
+      throw error;
     }
     // backupBundle() may persist the latest GPS draft, so suppress the storage observer
     // while taking this consistent snapshot. Preserve a surrounding import suspension.
     suspendDepth += 1;
     try {
-      const bundle = backupBundle();
-      if (!bundle || bundle.app !== 'garajim' || !Array.isArray(bundle.vehicles)) {
-        throw new Error('Garajım yedek verisi doğrulanamadı.');
+      let bundle;
+      try { bundle = backupBundle(); }
+      catch (cause) {
+        const error = new Error('Tam yedek hazırlanamadı: ' + (cause && cause.message ? cause.message : 'beklenmeyen hata'));
+        error.code = 'BUNDLE_INVALID';
+        throw error;
       }
-      const json = JSON.stringify(bundle, null, 2);
-      if (new TextEncoder().encode(json).length > 20 * 1024 * 1024) {
-        throw new Error('Tam yedek 20 MB sınırını aşıyor. Büyük fotoğrafları küçült veya yerel JSON yedeğini kullan; Drive eski bir kopyayı göndermeyecek.');
+      if (!bundle || bundle.app !== 'garajim' || !Array.isArray(bundle.vehicles)) {
+        const error = new Error('Garajım yedek verisi doğrulanamadı.');
+        error.code = 'BUNDLE_INVALID';
+        throw error;
+      }
+      let json;
+      try { json = JSON.stringify(bundle, null, 2); }
+      catch (cause) {
+        const error = new Error('Tam yedek JSON biçimine dönüştürülemedi.');
+        error.code = 'BUNDLE_INVALID';
+        throw error;
+      }
+      if (typeof json !== 'string') {
+        const error = new Error('Tam yedek JSON biçimine dönüştürülemedi.');
+        error.code = 'BUNDLE_INVALID';
+        throw error;
+      }
+      if (utf8ByteLength(json, 20 * 1024 * 1024) > 20 * 1024 * 1024) {
+        const error = new Error('Tam yedek 20 MB sınırını aşıyor. Büyük fotoğrafları küçült veya yerel JSON yedeğini kullan; Drive eski bir kopyayı göndermeyecek.');
+        error.code = 'BUNDLE_TOO_LARGE';
+        throw error;
       }
       return json;
     } finally {
@@ -539,7 +578,8 @@
         } else {
           setStatus('Google Drive izni yenilenmeli. Yerel değişiklikler cihazda ve kuyrukta korundu; Drive bağlantısını yenile.', 'warning');
         }
-      } else if (error.code === 'STAGE_INVALID' || error.code === 'STAGE_FAILED' || error.code === 'NO_LOCAL_SNAPSHOT') {
+      } else if (error.code === 'STAGE_INVALID' || error.code === 'STAGE_FAILED' || error.code === 'NO_LOCAL_SNAPSHOT' ||
+                 error.code === 'BUNDLE_TOO_LARGE' || error.code === 'BUNDLE_INVALID') {
         setStatus('Güncel tam yedek güvenle hazırlanamadı; eski bir kopya Drive’a gönderilmeyecek. Yerel kayıtların korunuyor. ' + (error.message || ''), 'warning');
       } else {
         setStatus('Drive eşitlemesi şu an tamamlanamadı; yerel kayıtlar korunuyor ve kuyrukta tutuluyor. ' + (error.message || ''), 'warning');
