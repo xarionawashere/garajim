@@ -67,6 +67,34 @@ async function importBundle(window, bundle) {
 
 (async () => {
   try {
+    // File-size guard must run before FileReader and leave all existing local data untouched.
+    const sizeCaptures = {};
+    const sizeWindow = await makeWindow({ garaj_v4: [{ id: 'size-guard-vehicle', plate: '01 SAFE 001' }] }, sizeCaptures);
+    const sizeBefore = sizeWindow.localStorage.getItem('garaj_v4');
+    const fakeInput = { files: [{ size: 25 * 1024 * 1024 + 1 }], value: 'oversized.json' };
+    sizeWindow.importData({ target: fakeInput });
+    ok(sizeWindow.localStorage.getItem('garaj_v4') === sizeBefore, '25 MB üzerindeki yedek dosyası mevcut araç verisini değiştirmez');
+    ok((sizeCaptures.alerts || []).some(message => message.includes('çok büyük')), 'büyük yedek dosyası anlaşılır hata verir');
+    ok(fakeInput.value === '', 'dosya seçici aynı dosyanın yeniden seçilebilmesi için temizlenir');
+    sizeWindow.close();
+
+    // Bundle section limits reject pathological arrays before confirmation or writes.
+    const limitCaptures = {};
+    const limitWindow = await makeWindow({ garaj_v4: [{ id: 'limit-guard-vehicle', plate: '02 SAFE 002' }] }, limitCaptures);
+    const limitBefore = limitWindow.localStorage.getItem('garaj_v4');
+    await importBundle(limitWindow, {
+      app: 'garajim', version: 4, exportedAt: new Date().toISOString(),
+      vehicles: [{ id: 'incoming-limit-vehicle', plate: '03 NEW 003' }],
+      rides: Array.from({ length: 10001 }, (_, index) => ({
+        id: 'limit-ride-' + index, date: new Date().toISOString(), vehicleId: 'incoming-limit-vehicle',
+        dist: 1, time: 1, avg: 1, max: 1, pts: []
+      }))
+    });
+    ok(limitWindow.localStorage.getItem('garaj_v4') === limitBefore, '10.000 sürüş sınırını aşan yedek mevcut araç verisini değiştirmez');
+    ok((limitCaptures.alerts || []).some(message => message.includes('10.000 sürüş sınırı')), 'aşırı sürüş sayısı kullanıcıya açıkça bildirilir');
+    ok((limitCaptures.confirmations || []).length === 0, 'geçersiz büyüklükte yedek onay ekranına ulaşmaz');
+    limitWindow.close();
+
     const originalVehicles = [{ id: 'old-vehicle', plate: '34 ABC 123', brand: 'Honda', model: 'CB' }];
     const originalRides = Array.from({ length: 175 }, (_, index) => ({
       id: 'old-ride-' + index,
