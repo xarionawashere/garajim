@@ -49,14 +49,25 @@
     if (typeof backupBundle !== 'function') {
       throw new Error('Tam yedek modülü henüz hazır değil.');
     }
-    const bundle = backupBundle();
-    if (!bundle || bundle.app !== 'garajim' || !Array.isArray(bundle.vehicles)) {
-      throw new Error('Garajım yedek verisi doğrulanamadı.');
+    // backupBundle() may persist the latest GPS draft, so suppress the storage observer
+    // while taking this consistent snapshot. Preserve a surrounding import suspension.
+    suspendDepth += 1;
+    try {
+      const bundle = backupBundle();
+      if (!bundle || bundle.app !== 'garajim' || !Array.isArray(bundle.vehicles)) {
+        throw new Error('Garajım yedek verisi doğrulanamadı.');
+      }
+      const json = JSON.stringify(bundle, null, 2);
+      if (new TextEncoder().encode(json).length > 20 * 1024 * 1024) {
+        throw new Error('Tam yedek 20 MB sınırını aşıyor. Büyük fotoğrafları küçült veya yerel JSON yedeğini kullan; Drive eski bir kopyayı göndermeyecek.');
+      }
+      return json;
+    } finally {
+      suspendDepth = Math.max(0, suspendDepth - 1);
     }
-    return JSON.stringify(bundle, null, 2);
   }
 
-  function request(command, payload) {
+    function request(command, payload) {
     return new Promise((resolve, reject) => {
       const bridge = getNativeBridge();
       if (!bridge) {
@@ -78,6 +89,24 @@
         reject(error);
       }
     });
+  }
+
+  let invalidatePromise = null;
+
+  async function invalidateStage() {
+    if (invalidatePromise) return invalidatePromise;
+    invalidatePromise = request('invalidateStage', {}).finally(() => { invalidatePromise = null; });
+    return invalidatePromise;
+  }
+
+  async function stageCurrentBundle() {
+    // Invalidate before serializing: a failed export must never allow an older queued
+    // bundle to be uploaded by the periodic worker.
+    await invalidateStage();
+    const data = serializeBundle();
+    const staged = await request('stage', { data });
+    if (!staged || !staged.ok) throw new Error((staged && staged.message) || 'Güncel tam yedek yerel kuyruğa yazılamadı.');
+    return data;
   }
 
   function nativeResult(id, serializedResult) {
@@ -241,19 +270,22 @@
         setStatus('Google Drive yeniden yetkilendirilmeli. “Drive bağlantısını yenile” düğmesine bas; yerel veriler korunuyor.', 'warning');
       } else if (conflictBlocked && active) {
         setStatus('Drive ile yerel kopya arasında olası bir çakışma var. Otomatik üzerine yazma durduruldu; Drive yedeklerini incele veya bu cihazı açıkça kaynak seç.', 'warning');
+      } else if (nativeStatus.stageInvalid && active) {
+        setStatus('Son yerel tam yedek kuyruğu geçerli değil; eski kuyruk yüklenmeyecek. Güncel yerel paket yeniden hazırlanıyor…', 'warning');
       } else if (active && nativeStatus.lastSnapshotAt) {
         setStatus('Anlık eşitleme açık · son tam Drive yedeği: ' + humanDate(nativeStatus.lastSnapshotAt) + ' · aralık ' + getIntervalDays() + ' gün.', 'success');
       }
 
-      // The local opt-in flag is authoritative. A local reset must not leave a native
-      // WorkManager job uploading an old staged file into Drive.
       if (!active && nativeStatus.enabled) {
         await request('configure', { enabled: false, intervalDays: getIntervalDays() });
       } else if (active && isConnected()) {
-        await request('configure', { enabled: true, intervalDays: getIntervalDays() });
-        const data = serializeBundle();
-        await request('stage', { data });
-        if (!conflictBlocked && !nativeStatus.authRequired) queueSync('startup');
+        if (conflictBlocked || nativeStatus.authRequired) {
+          await request('configure', { enabled: false, intervalDays: getIntervalDays() });
+        } else {
+          await stageCurrentBundle();
+          await request('configure', { enabled: true, intervalDays: getIntervalDays() });
+          queueSync('startup', true);
+        }
       }
     } catch (error) {
       if (connected) setStatus(error.message || 'Drive durumu okunamadı. Yerel kayıtlar korunuyor.', 'warning');
@@ -261,7 +293,7 @@
     updateButtons();
   }
 
-  async function driveConnect() {
+    async function driveConnect() {
     setStatus('Google Drive izin penceresi bekleniyor…', 'warning');
     const button = document.getElementById('driveConnectButton');
     if (button) button.disabled = true;
@@ -271,13 +303,14 @@
       localStorage.setItem(CONNECTED_KEY, '1');
       const files = await listFiles();
       const canonical = files.find(file => file.name === CANONICAL_NAME);
-      await request('stage', { data: serializeBundle() });
+      // Merely connecting does not export data or change the remote file.
       if (canonical) {
-        setStatus('Google Drive bağlandı. Mevcut senkron dosyası bulundu; üzerine yazmadan önce “Bu yedeği yükle” veya “Bu cihazı Drive’a aktar” seç.', 'warning');
+        setStatus('Google Drive bağlandı. Mevcut senkron dosyası bulundu; kaynak seçmeden üzerine yazılmaz. “Drive yedeklerini gör” ile incele.', 'warning');
       } else {
-        setStatus('Google Drive bağlandı. Henüz ana senkron dosyası yok; mevcut cihaz kayıtlarını Drive’a aktarabilirsin.', 'success');
+        setStatus('Google Drive bağlandı. Henüz ana senkron dosyası yok; yerel kayıtlarını aktarmayı ayrıca seçebilirsin.', 'success');
       }
       updateButtons();
+      if (isActive()) queueSync('drive-reconnected');
     } catch (error) {
       setStatus(error.message || 'Google Drive bağlantısı kurulamadı. Yerel kayıtlar kullanılmaya devam ediyor.', 'error');
       toast('Google Drive bağlantısı kurulamadı');
@@ -287,7 +320,7 @@
     }
   }
 
-  async function driveUploadLocal() {
+    async function driveUploadLocal() {
     if (!isConnected()) {
       toast("Önce Google Drive'a bağlan");
       await driveConnect();
@@ -295,21 +328,31 @@
     }
     const button = document.getElementById('driveUploadLocalButton');
     if (button) button.disabled = true;
-    setStatus('Cihazdaki tam yedek doğrulanıyor…', 'warning');
+    const privacyNotice = 'Bu işlem Google hesabındaki “Garajım Yedekleri” klasörüne araç profilleri, bakım/masraf kayıtları, sürüş geçmişi ve GPS rota noktaları, park bilgileri, Studio projeleri ve desteklenen ayarları içeren tam JSON yedeği gönderir. PIN, biyometri veya OAuth erişim belirteçleri yedeğe dahil edilmez. Google Drive bu verileri cihaz dışına taşır.';
+    let stageWasInvalidated = false;
     try {
       const files = await listFiles();
       const canonical = files.find(file => file.name === CANONICAL_NAME);
-      const privacyNotice = 'Bu işlem Google hesabındaki “Garajım Yedekleri” klasörüne araç profilleri, bakım/masraf kayıtları, sürüş geçmişi ve GPS rota noktaları, park bilgileri, Studio projeleri ve desteklenen ayarları içeren tam JSON yedeği gönderir. PIN, biyometri veya OAuth erişim belirteçleri yedeğe dahil edilmez. Google Drive bu verileri cihaz dışına taşır.';
       if (canonical) {
         if (!confirm(privacyNotice + '\n\nDrive’da zaten bir Garajım-Senkron.json dosyası var. Bu cihazın verisi ana dosyanın yerine yazılacak. Önce mevcut Drive dosyası ayrı bir koruma kopyası olarak kaydedilecek. Devam?')) return;
+      } else if (!confirm(privacyNotice + '\n\nBu dosya Drive’da bulunmadığından Garajim-Senkron.json oluşturulacak. Eşitleme bu cihazdaki kayıtları bundan sonra etkinleştirdiğin sürece günceller. Devam?')) {
+        return;
+      }
+
+      // Stop background uploads before preserving the existing remote file or building new bytes.
+      await invalidateStage();
+      stageWasInvalidated = true;
+      if (canonical) {
         const previous = await request('download', { fileId: canonical.id });
-        const preserved = await request('snapshot', { data: previous.data, kind: 'manual' });
+        const preserved = await request('snapshot', { data: previous.data, kind: 'manual', preserveOnly: true });
         if (!preserved.ok) throw new Error('Mevcut Drive dosyası koruma kopyasına alınamadı; üzerine yazma iptal edildi.');
       }
+
       const data = serializeBundle();
-      if (!canonical && !confirm(privacyNotice + '\n\nBu dosya Drive’da bulunmadığından Garajim-Senkron.json oluşturulacak. Eşitleme bu cihazdaki kayıtları bundan sonra etkinleştirdiğin sürece günceller. Devam?')) return;
-      await request('stage', { data });
-      const uploaded = await request('sync', { data, force: true });
+      const staged = await request('stage', { data });
+      if (!staged || !staged.ok) throw new Error((staged && staged.message) || 'Yerel tam yedek hazırlanamadı; Drive dosyası güncellenmedi.');
+      stageWasInvalidated = false;
+      const uploaded = await request('sync', { useStagedSnapshot: true, force: true });
       localStorage.setItem(CONNECTED_KEY, '1');
       localStorage.setItem(SYNC_KEY, '1');
       localStorage.removeItem(CONFLICT_KEY);
@@ -318,9 +361,9 @@
       const configured = await request('configure', { enabled: true, intervalDays: getIntervalDays() });
       let snapshotMessage = '';
       try {
-        const snapshot = await request('snapshot', { data, kind: 'auto' });
+        const snapshot = await request('snapshot', { kind: 'auto', useStagedSnapshot: true });
         snapshotMessage = snapshot.ok ? ' İlk tam yedek de saklandı.' : '';
-      } catch (e) {
+      } catch (error) {
         snapshotMessage = ' Ana dosya güncellendi ancak ilk tarihli yedek alınamadı; sonraki zamanlanmış denemede tekrar yapılacak.';
       }
       updateButtons();
@@ -332,7 +375,10 @@
         conflictBlocked = true;
         localStorage.setItem(CONFLICT_KEY, '1');
       }
-      setStatus(error.message || 'Drive’a aktarım başarısız oldu. Yerel kayıtlar değişmedi.', 'error');
+      // If local staging failed, keep the native stage invalid so an old snapshot is never sent.
+      // A future foreground refresh/edit will regenerate and validate the latest local bundle.
+      setStatus((stageWasInvalidated ? 'Drive kuyruğu güvenlik için duraklatıldı; yerel kayıtların değişmedi. ' : '') +
+        (error.message || 'Drive’a aktarım başarısız oldu.'), 'error');
       toast('Google Drive aktarımı tamamlanamadı');
     } finally {
       if (button) button.disabled = false;
@@ -340,7 +386,7 @@
     }
   }
 
-  async function driveOpenBackups() {
+    async function driveOpenBackups() {
     if (!isConnected()) {
       toast("Drive dosyalarını görmek için önce Google Drive'a bağlan");
       await driveConnect();
@@ -369,9 +415,9 @@
       return;
     }
     try {
-      const data = serializeBundle();
-      await request('stage', { data });
-      const result = await request('snapshot', { data, kind: 'manual' });
+      await invalidateStage();
+      await stageCurrentBundle();
+      const result = await request('snapshot', { kind: 'manual', useStagedSnapshot: true });
       setStatus(result.message || 'Manuel tam Drive yedeği kaydedildi.', 'success');
       toast('Tam Drive yedeği kaydedildi');
       await driveOpenBackups();
@@ -381,11 +427,11 @@
     }
   }
 
-  async function restoreDriveFile(fileId, name) {
+    async function restoreDriveFile(fileId, name) {
     const isCanonical = name === CANONICAL_NAME;
-    const resumeSyncOnFailure = !isCanonical && isActive();
+    const resumeSyncOnFailure = isActive();
     if (resumeSyncOnFailure) {
-      if (!confirm('Bu, tarihli bir yedek kopyası. Yerel veriler bu kopyayla birleştirilecek ve anlık Drive eşitlemesi geçici olarak kapatılacak; ana Drive dosyası değişmeyecek. Devam?')) return;
+      if (!confirm('Geri yükleme sırasında anlık eşitleme geçici olarak durdurulacak. İptal edersen önceki eşitleme ayarı geri açılır. Devam?')) return;
       await disableSyncInternal(false);
     }
     setStatus('Drive yedeği indiriliyor ve JSON biçimi doğrulanıyor…', 'warning');
@@ -403,24 +449,32 @@
       if (typeof importData !== 'function') throw new Error('Geri yükleme modülü bulunamadı.');
       importData(input);
       setStatus(isCanonical
-        ? 'Ana Drive dosyası indirildi. Onay penceresinde geri yüklemeyi tamamla; başarılı olursa eşitleme yeniden açılır.'
+        ? 'Ana Drive dosyası indirildi. Onay penceresinde geri yüklemeyi tamamla; başarılı olursa eşitleme yeni yerel paket hazırlandıktan sonra açılır.'
         : 'Tarihli Drive yedeği indirildi. Onay penceresinde geri yüklemeyi tamamla; ana Drive dosyası korunur.', 'warning');
     } catch (error) {
+      const driveImport = pendingDriveImport;
       pendingDriveImport = null;
       if (resumeSyncOnFailure) {
         localStorage.setItem(CONNECTED_KEY, '1');
         localStorage.setItem(SYNC_KEY, '1');
-        try { await request('configure', { enabled: true, intervalDays: getIntervalDays() }); } catch (scheduleError) {}
+        try {
+          await stageCurrentBundle();
+          await request('configure', { enabled: true, intervalDays: getIntervalDays() });
+        } catch (restoreError) {
+          localStorage.setItem(SYNC_KEY, '0');
+          try { await request('configure', { enabled: false, intervalDays: getIntervalDays() }); } catch (e) {}
+        }
       }
       setStatus(error.message || 'Drive yedeği yüklenemedi. Yerel kayıtlar korunuyor.', 'error');
       toast('Drive yedeği yüklenemedi');
     }
   }
 
-  async function disableSyncInternal(showToast) {
+    async function disableSyncInternal(showToast) {
     localStorage.setItem(SYNC_KEY, '0');
     conflictBlocked = false;
     localStorage.removeItem(CONFLICT_KEY);
+    try { await invalidateStage(); } catch (error) { /* Leave local opt-out authoritative. */ }
     try { await request('configure', { enabled: false, intervalDays: getIntervalDays() }); }
     catch (error) { /* Local opt-out remains authoritative even if WorkManager can't be reached. */ }
     if (showToast) toast('Drive eşitlemesi kapandı; yerel kayıtlar esas alınacak');
@@ -428,7 +482,7 @@
     updateButtons();
   }
 
-  async function driveDisableSync() {
+    async function driveDisableSync() {
     await disableSyncInternal(true);
   }
 
@@ -443,25 +497,35 @@
     }
   }
 
-  function queueSync(reason) {
+  function queueSync(reason, skipInvalidation) {
     if (!isActive() || !isConnected() || suspendDepth > 0 || conflictBlocked || localStorage.getItem(CONFLICT_KEY) === '1') return;
+    // Immediately invalidate the staged bundle on any local change so WorkManager cannot
+    // send yesterday's complete JSON while the debounce timer is waiting to fire.
+    if (!skipInvalidation) invalidateStage().catch(error => {
+      setStatus('Drive kuyruğu güvenli biçimde durdurulamadı; otomatik gönderim engellendi. ' + (error.message || ''), 'warning');
+    });
     if (syncTimer) window.clearTimeout(syncTimer);
-    // Burst writes (a form save often writes several related keys) collapse into one file update.
     syncTimer = window.setTimeout(() => {
       syncTimer = null;
       flushSync(false, reason || 'local-change');
     }, 1800);
   }
 
-  async function flushSync(force, reason) {
+    async function flushSync(force, reason) {
     if (suspendDepth > 0 || !isActive() || !isConnected() || conflictBlocked) return;
     if (syncInFlight) { syncAgain = true; return; }
     syncInFlight = true;
     let scheduleAgain = false;
     try {
+      await invalidateStage();
       const data = serializeBundle();
-      await request('stage', { data });
-      const result = await request('sync', { data, force: !!force });
+      const staged = await request('stage', { data });
+      if (!staged || !staged.ok) {
+        const failure = new Error((staged && staged.message) || 'Güncel tam yedek hazırlanamadı.');
+        failure.code = (staged && staged.code) || 'STAGE_FAILED';
+        throw failure;
+      }
+      await request('sync', { useStagedSnapshot: true, force: !!force });
       retryDelayMs = 15000;
       conflictBlocked = false;
       localStorage.removeItem(CONFLICT_KEY);
@@ -473,8 +537,10 @@
           localStorage.setItem(CONFLICT_KEY, '1');
           setStatus('Drive dosyası dışarıdan değiştirilmiş. Otomatik üzerine yazma durdu. Önce Drive yedeğini yükle veya “Bu cihazı Drive’a aktar” seçeneğini kullan.', 'warning');
         } else {
-          setStatus('Google Drive izni yenilenmeli. Yerel değişiklikler cihazda ve kuyruk dosyasında korundu; Drive bağlantısını yenile.', 'warning');
+          setStatus('Google Drive izni yenilenmeli. Yerel değişiklikler cihazda ve kuyrukta korundu; Drive bağlantısını yenile.', 'warning');
         }
+      } else if (error.code === 'STAGE_INVALID' || error.code === 'STAGE_FAILED' || error.code === 'NO_LOCAL_SNAPSHOT') {
+        setStatus('Güncel tam yedek güvenle hazırlanamadı; eski bir kopya Drive’a gönderilmeyecek. Yerel kayıtların korunuyor. ' + (error.message || ''), 'warning');
       } else {
         setStatus('Drive eşitlemesi şu an tamamlanamadı; yerel kayıtlar korunuyor ve kuyrukta tutuluyor. ' + (error.message || ''), 'warning');
         scheduleAgain = error.code === 'DRIVE_ERROR' || !error.code;
@@ -496,7 +562,7 @@
     }
   }
 
-  function beginImport() {
+    function beginImport() {
     suspendDepth += 1;
   }
 
@@ -518,9 +584,19 @@
       if (driveImport && driveImport.resumeSyncOnFailure) {
         localStorage.setItem(CONNECTED_KEY, '1');
         localStorage.setItem(SYNC_KEY, '1');
-        configureSchedule(getIntervalDays());
-        setStatus('Tarihli yedek yüklemesi iptal edildi. Önceki Drive eşitleme ayarı geri açıldı.', 'warning');
-        updateButtons();
+        (async () => {
+          try {
+            await stageCurrentBundle();
+            await request('configure', { enabled: true, intervalDays: getIntervalDays() });
+            queueSync('restore-cancelled', true);
+            setStatus('Geri yükleme iptal edildi. Önceki Drive eşitleme ayarı geri açıldı; yerel paket korunuyor.', 'warning');
+          } catch (error) {
+            localStorage.setItem(SYNC_KEY, '0');
+            try { await request('configure', { enabled: false, intervalDays: getIntervalDays() }); } catch (e) {}
+            setStatus('Geri yükleme iptal edildi ancak eşitleme güvenli biçimde yeniden başlatılamadı; yerel veriler korunuyor ve Drive eşitlemesi kapalı.', 'warning');
+          }
+          updateButtons();
+        })();
         return;
       }
       if (driveImport) {
@@ -535,9 +611,19 @@
         localStorage.setItem(SYNC_KEY, '1');
         localStorage.removeItem(CONFLICT_KEY);
         conflictBlocked = false;
-        configureSchedule(getIntervalDays());
-        setStatus('Ana Drive yedeği yerel kayıtlarla birleştirildi. Eşitleme yeniden etkinleştiriliyor…', 'success');
-        queueSync('drive-restore');
+        setStatus('Ana Drive yedeği yerel kayıtlarla birleştirildi. Eşitleme yeni yerel paket hazırlandıktan sonra açılacak…', 'success');
+        (async () => {
+          try {
+            await stageCurrentBundle();
+            await request('configure', { enabled: true, intervalDays: getIntervalDays() });
+            queueSync('drive-restore', true);
+          } catch (error) {
+            localStorage.setItem(SYNC_KEY, '0');
+            try { await request('configure', { enabled: false, intervalDays: getIntervalDays() }); } catch (e) {}
+            setStatus('Drive yedeği yerel olarak yüklendi; ancak yeni kuyruk hazırlanamadığından eşitleme güvenlik için durduruldu. ' + (error.message || ''), 'warning');
+          }
+          updateButtons();
+        })();
       } else {
         setStatus('Tarihli Drive kopyası yerel olarak yüklendi. Ana Drive dosyası korunuyor; eşitleme kapalı.', 'success');
       }
@@ -548,9 +634,7 @@
     if (success && isActive()) queueSync('import-complete');
   }
 
-  // Only app-data keys are observed. OAuth state, lock/PIN data, AI keys, UI-only
-  // state, temporary GPS drafts and local backup metadata are deliberately excluded.
-  function isSyncRelevantKey(key) {
+    function isSyncRelevantKey(key) {
     if (typeof key !== 'string' || !key.startsWith('garaj_')) return false;
     return !/^garaj_(auto_backup|auto_backups|drive_|last_backup|last_notif|nav_|ride_draft|ride_watch_pending|ride_vehicle|studio_selected_project|social|ai_|pin|lock|biometric|developer|display_name|wear_pair_later|logo_v1|oauth|token|secret|password)/i.test(key);
   }
