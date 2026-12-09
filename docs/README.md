@@ -4,6 +4,8 @@ The repository root keeps the project overview and current release history. Supp
 
 ## Guides
 
+- [GOOGLE_DRIVE_YEDEKLEME.md](./GOOGLE_DRIVE_YEDEKLEME.md) — Drive bağlantısı, eşitleme, otomatik yedekler ve OAuth kurulumu.
+
 - [ARKA-PLAN-SURUS-KURULUM.md](./guides/ARKA-PLAN-SURUS-KURULUM.md)
 - [GITHUB-ACTIONS-TELEFON-WEAROS.txt](./guides/GITHUB-ACTIONS-TELEFON-WEAROS.txt)
 - [GUNCELLEME-GUVENILIR-SURUS-VE-SAAT.md](./guides/GUNCELLEME-GUVENILIR-SURUS-VE-SAAT.md)
