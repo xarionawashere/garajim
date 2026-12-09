@@ -383,7 +383,8 @@
 
   async function restoreDriveFile(fileId, name) {
     const isCanonical = name === CANONICAL_NAME;
-    if (!isCanonical && isActive()) {
+    const resumeSyncOnFailure = !isCanonical && isActive();
+    if (resumeSyncOnFailure) {
       if (!confirm('Bu, tarihli bir yedek kopyası. Yerel veriler bu kopyayla birleştirilecek ve anlık Drive eşitlemesi geçici olarak kapatılacak; ana Drive dosyası değişmeyecek. Devam?')) return;
       await disableSyncInternal(false);
     }
@@ -396,7 +397,7 @@
       if (!bundle || bundle.app !== 'garajim' || !Array.isArray(bundle.vehicles)) {
         throw new Error('Bu dosya Garajım tam yedeği değil; yerel kayıtlar değiştirilmedi.');
       }
-      pendingDriveImport = { activateSync: isCanonical, sourceName: name };
+      pendingDriveImport = { activateSync: isCanonical, sourceName: name, resumeSyncOnFailure };
       const file = new File([response.data], 'garajim-drive-restore.json', { type: 'application/json' });
       const input = { target: { files: [file], value: 'garajim-drive-restore.json' } };
       if (typeof importData !== 'function') throw new Error('Geri yükleme modülü bulunamadı.');
@@ -406,6 +407,11 @@
         : 'Tarihli Drive yedeği indirildi. Onay penceresinde geri yüklemeyi tamamla; ana Drive dosyası korunur.', 'warning');
     } catch (error) {
       pendingDriveImport = null;
+      if (resumeSyncOnFailure) {
+        localStorage.setItem(CONNECTED_KEY, '1');
+        localStorage.setItem(SYNC_KEY, '1');
+        try { await request('configure', { enabled: true, intervalDays: getIntervalDays() }); } catch (scheduleError) {}
+      }
       setStatus(error.message || 'Drive yedeği yüklenemedi. Yerel kayıtlar korunuyor.', 'error');
       toast('Drive yedeği yüklenemedi');
     }
@@ -494,16 +500,36 @@
     suspendDepth += 1;
   }
 
-  function finishImport(success) {
+  function finishImport(success, rollbackFailed) {
     if (suspendDepth > 0) suspendDepth -= 1;
     const driveImport = pendingDriveImport;
     pendingDriveImport = null;
 
-    if (driveImport) {
-      if (!success) {
-        setStatus('Geri yükleme iptal edildi veya başarısız oldu. Yerel kayıtlar korunmaya çalışıldı; Drive eşitlemesi açılmadı.', 'warning');
+    if (!success) {
+      if (rollbackFailed) {
+        localStorage.setItem(SYNC_KEY, '0');
+        conflictBlocked = false;
+        localStorage.removeItem(CONFLICT_KEY);
+        request('configure', { enabled: false, intervalDays: getIntervalDays() }).catch(() => {});
+        setStatus('Geri yüklemenin otomatik geri alımı başarısız oldu. Güvenlik için Drive eşitlemesi kapatıldı; yerel verileri kontrol etmeden tekrar açma.', 'error');
+        updateButtons();
         return;
       }
+      if (driveImport && driveImport.resumeSyncOnFailure) {
+        localStorage.setItem(CONNECTED_KEY, '1');
+        localStorage.setItem(SYNC_KEY, '1');
+        configureSchedule(getIntervalDays());
+        setStatus('Tarihli yedek yüklemesi iptal edildi. Önceki Drive eşitleme ayarı geri açıldı.', 'warning');
+        updateButtons();
+        return;
+      }
+      if (driveImport) {
+        setStatus('Geri yükleme iptal edildi veya başarısız oldu. Yerel kayıtlar korunmaya çalışıldı; Drive eşitlemesi açılmadı.', 'warning');
+      }
+      return;
+    }
+
+    if (driveImport) {
       if (driveImport.activateSync) {
         localStorage.setItem(CONNECTED_KEY, '1');
         localStorage.setItem(SYNC_KEY, '1');
