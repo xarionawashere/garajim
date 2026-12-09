@@ -454,7 +454,6 @@
       return;
     }
     try {
-      await invalidateStage();
       await stageCurrentBundle();
       const result = await request('snapshot', { kind: 'manual', useStagedSnapshot: true });
       setStatus(result.message || 'Manuel tam Drive yedeği kaydedildi.', 'success');
@@ -616,7 +615,10 @@
         localStorage.setItem(SYNC_KEY, '0');
         conflictBlocked = false;
         localStorage.removeItem(CONFLICT_KEY);
-        request('configure', { enabled: false, intervalDays: getIntervalDays() }).catch(() => {});
+        (async () => {
+          try { await invalidateStage(); } catch (e) {}
+          try { await request('configure', { enabled: false, intervalDays: getIntervalDays() }); } catch (e) {}
+        })();
         setStatus('Geri yüklemenin otomatik geri alımı başarısız oldu. Güvenlik için Drive eşitlemesi kapatıldı; yerel verileri kontrol etmeden tekrar açma.', 'error');
         updateButtons();
         return;
