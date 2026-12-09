@@ -4,6 +4,11 @@ Bu belge, yerel yedekleme/geri yükleme güvenliği, Wear OS sayfa düzeni ve da
 
 ## Bu PR'daki değişiklikler
 
+- Ortak premium CSS katmanı; tutarlı tipografi/boşluk, dar ekran uyumu, görünür klavye odağı, 44 px asgari dokunma alanları ve yüksek kontrast tercihleri eklendi.
+- Ayarlar için Görünüm, Güvenlik, Hatırlatmalar, Keşfet ve Veri/Yedek kategorilerine hızlı erişim eklendi.
+- Yerel yedekleme ve geri yüklemede canlı durum bölgesi, yükleniyor/başarı/hata bildirimleri ve dışa aktarma sırasında çift tıklamayı engelleme eklendi.
+- Bu alanlar için `tests/t45_premium_ui_accessibility.js` regresyon kontrolleri eklendi.
+
 - Yedek içe aktarmada 25 MiB dosya sınırı eklendi. Sınırı aşan dosya FileReader'a verilmeden reddedilir.
 - Dosya okuma hatası ve iptali için ayrı kullanıcı mesajları eklendi.
 - Dosya seçici temizlenir; kullanıcı aynı dosyayı düzelttikten sonra yeniden seçebilir.
@@ -21,6 +26,14 @@ PR için GitHub Actions üzerinde aşağıdakiler çalıştırılmalıdır:
 4. Wear OS APK derlemesi
 
 CI sonuçları PR'da görünmeden bu değişiklikler doğrulanmış kabul edilmemelidir. Kaynak testleri gerçek telefon/saat davranışının veya üretim imzalı APK'nın yerine geçmez.
+
+## Premium UI/UX manuel test matrisi
+- [ ] 320 px genişliğindeki küçük telefonda Ayarlar yatay taşma yapmadan açılır; kategori kısayolları yatay kaydırılabilir.
+- [ ] Görünüm, Güvenlik, Hatırlatmalar, Keşfet ve Veri/Yedek kısayolları doğru başlığa kaydırır.
+- [ ] Yedek dışa aktarılırken yükleniyor durumu görünür, düğme geçici olarak devre dışıdır ve tamamlanınca başarı/hata mesajı gelir.
+- [ ] Geri yüklemede dosya okunurken durum mesajı görünür; bozuk dosyada hata duyurulur ve kayıtlar korunur.
+- [ ] Harici klavyeyle Tab kullanıldığında odak çerçevesi görünür; ekran okuyucu işlem durumunu duyurur.
+- [ ] Sistem yüksek kontrast ve azaltılmış hareket ayarları açıkken temel akışlar kullanılabilir.
 
 ## Telefon üzerinde manuel test matrisi
 
