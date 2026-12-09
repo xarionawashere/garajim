@@ -50,7 +50,7 @@ check(store.includes('trimSnapshots') && store.includes('manual ? 10 : 20'), 'Dr
 check(store.includes('NetworkType.CONNECTED') && worker.includes('Tasks.await') && worker.includes('Result.retry()'), 'arka plan yedeklemesi bağlantı koşulu ve yeniden deneme davranışı kullanıyor');
 check(activity.includes('onActivityResult') && activity.includes('authorizeDriveAndRun') && activity.includes('handleDriveCommand') && bridge.includes('driveBackupCommand'), 'Android Google yetkilendirmesi ve WebView geri çağrısı bağlı');
 check(bridge.includes('public void driveBackupCommand(String requestId, String command, String payloadJson)') && bridge.includes('handleDriveCommand(requestId, command, payloadJson)'), 'WebView native Drive komutunu çağırabiliyor');
-check(workflow.includes("com.google.android.gms:play-services-auth:22.0.0") && workflow.includes('androidx.work:work-runtime:2.9.1'), 'Android derlemesi Google yetkilendirme ve WorkManager bağımlılıklarını ekliyor');
+check(workflow.includes("com.google.android.gms:play-services-auth:21.2.0") && workflow.includes('androidx.work:work-runtime:2.9.1'), 'Android derlemesi Google yetkilendirme ve WorkManager bağımlılıklarını ekliyor');
 
 const builtHtml = path.join(root, 'www', 'index.html');
 const builtJs = path.join(root, 'www', 'src', 'js', 'drive-backup.js');
