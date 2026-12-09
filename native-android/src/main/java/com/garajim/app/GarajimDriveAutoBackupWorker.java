@@ -67,6 +67,11 @@ public final class GarajimDriveAutoBackupWorker extends Worker {
                 GarajimDriveBackupStore.markAuthRequired(context, true);
                 return Result.failure();
             }
+            if ("STAGE_INVALID".equals(code)) {
+                // Deliberately skip this interval. Never upload an older snapshot as if it
+                // represented current local records; a foreground retry may repair the stage.
+                return Result.success();
+            }
             return Result.retry();
         } catch (GarajimDriveBackupStore.DriveApiException apiError) {
             if (apiError.statusCode == 401) {
