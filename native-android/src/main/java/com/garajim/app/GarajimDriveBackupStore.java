@@ -2,6 +2,8 @@ package com.garajim.app;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.system.ErrnoException;
+import android.system.Os;
 
 import androidx.work.Constraints;
 import androidx.work.ExistingPeriodicWorkPolicy;
@@ -57,6 +59,8 @@ final class GarajimDriveBackupStore {
     private static final String KEY_LAST_SNAPSHOT = "last_snapshot_ms";
     private static final String KEY_AUTH_REQUIRED = "auth_required";
     private static final String KEY_CONFLICT = "conflict_pending";
+    private static final String KEY_STAGE_INVALID = "stage_invalid";
+    private static final String KEY_STAGE_INVALID_REASON = "stage_invalid_reason";
     private static final String SNAPSHOT_FILE = "garajim-drive-latest.json";
     private static final long DAY_MS = 24L * 60L * 60L * 1000L;
     private static final int CONNECT_TIMEOUT_MS = 15_000;
@@ -102,6 +106,8 @@ final class GarajimDriveBackupStore {
             out.put("lastSnapshotAt", p.getLong(KEY_LAST_SNAPSHOT, 0L));
             out.put("authRequired", p.getBoolean(KEY_AUTH_REQUIRED, false));
             out.put("conflictPending", p.getBoolean(KEY_CONFLICT, false));
+            out.put("stageInvalid", p.getBoolean(KEY_STAGE_INVALID, false));
+            out.put("stageInvalidReason", p.getString(KEY_STAGE_INVALID_REASON, ""));
         } catch (Exception ignored) { }
         return out;
     }
@@ -156,17 +162,40 @@ final class GarajimDriveBackupStore {
         }
     }
 
+    static JSONObject invalidateStage(Context context) {
+        prefs(context.getApplicationContext()).edit()
+            .putBoolean(KEY_STAGE_INVALID, true)
+            .putString(KEY_STAGE_INVALID_REASON, "Son tam yedek hazırlanıyor; eski kuyruk geçici olarak gönderilmeyecek.")
+            .apply();
+        JSONObject out = new JSONObject();
+        try {
+            out.put("ok", true);
+            out.put("stageInvalid", true);
+        } catch (Exception ignored) { }
+        return out;
+    }
+
     static JSONObject stage(Context context, JSONObject payload) {
+        Context app = context.getApplicationContext();
+        SharedPreferences p = prefs(app);
+        // Fail closed: if parsing or disk writing fails, a previous snapshot must not be
+        // mistaken for the newest local state by the scheduled worker.
+        p.edit().putBoolean(KEY_STAGE_INVALID, true)
+            .putString(KEY_STAGE_INVALID_REASON, "Yeni tam yedek güvenli şekilde hazırlanamadı.")
+            .apply();
         String json = payload.optString("data", "");
         try {
             validateBackup(json);
-            writeSnapshot(context.getApplicationContext(), json);
+            writeSnapshot(app, json);
+            p.edit().putBoolean(KEY_STAGE_INVALID, false).remove(KEY_STAGE_INVALID_REASON).apply();
             JSONObject out = new JSONObject();
             out.put("ok", true);
             out.put("staged", true);
-            out.put("bytes", json.getBytes(StandardCharsets.UTF_8).length);
+            out.put("bytes", utf8Length(json));
             return out;
         } catch (Exception error) {
+            p.edit().putBoolean(KEY_STAGE_INVALID, true)
+                .putString(KEY_STAGE_INVALID_REASON, safeMessage(error)).apply();
             return errorResult("STAGE_FAILED", "Yerel Drive kuyruğu güncellenemedi: " + safeMessage(error));
         }
     }
@@ -177,15 +206,34 @@ final class GarajimDriveBackupStore {
         if ("list".equals(command)) return listBackups(app, token);
         if ("download".equals(command)) return downloadBackup(app, token, payload.optString("fileId", ""));
         if ("sync".equals(command)) {
-            String json = payload.optString("data", "");
+            String json = payload.optBoolean("useStagedSnapshot", false) ? readSnapshot(app) : payload.optString("data", "");
+            if (json == null || json.trim().isEmpty()) return errorResult("NO_LOCAL_SNAPSHOT", "Gönderilecek yerel tam yedek bulunamadı.");
+            if (prefs(app).getBoolean(KEY_STAGE_INVALID, false)) {
+                return errorResult("STAGE_INVALID", "En yeni yerel tam yedek hazırlanamadı; eski bir kopya Drive'a gönderilmedi.");
+            }
             validateBackup(json);
-            writeSnapshot(app, json); // Always stage locally before attempting network IO.
+            if (!payload.optBoolean("useStagedSnapshot", false)) {
+                writeSnapshot(app, json);
+                prefs(app).edit().putBoolean(KEY_STAGE_INVALID, false).remove(KEY_STAGE_INVALID_REASON).apply();
+            }
             return syncCanonical(app, token, json, payload.optBoolean("force", false));
         }
         if ("snapshot".equals(command)) {
-            String json = payload.optString("data", "");
-            validateBackup(json);
-            writeSnapshot(app, json);
+            String json;
+            if (payload.optBoolean("useStagedSnapshot", false)) {
+                if (prefs(app).getBoolean(KEY_STAGE_INVALID, false)) {
+                    return errorResult("STAGE_INVALID", "En yeni yerel tam yedek hazırlanamadı; tarihli kopya oluşturulmadı.");
+                }
+                json = readSnapshot(app);
+            } else {
+                json = payload.optString("data", "");
+                prefs(app).edit().putBoolean(KEY_STAGE_INVALID, true)
+                    .putString(KEY_STAGE_INVALID_REASON, "Tam yedek hazırlanıyor; eski kuyruk geçici olarak gönderilmeyecek.").apply();
+                validateBackup(json);
+                writeSnapshot(app, json);
+                prefs(app).edit().putBoolean(KEY_STAGE_INVALID, false).remove(KEY_STAGE_INVALID_REASON).apply();
+            }
+            if (json == null || json.trim().isEmpty()) return errorResult("NO_LOCAL_SNAPSHOT", "Tarihli yedek için yerel paket bulunamadı.");
             String kind = payload.optString("kind", "manual");
             JSONObject saved = createSnapshot(app, token, json, !"auto".equals(kind));
             if ("auto".equals(kind) && saved.optBoolean("ok")) {
@@ -203,6 +251,10 @@ final class GarajimDriveBackupStore {
         Context app = context.getApplicationContext();
         SharedPreferences p = prefs(app);
         if (!p.getBoolean(KEY_ENABLED, false)) return errorResult("DISABLED", "Drive eşitlemesi kapalı.");
+        if (p.getBoolean(KEY_STAGE_INVALID, false)) {
+            return errorResult("STAGE_INVALID", p.getString(KEY_STAGE_INVALID_REASON,
+                "En yeni yerel tam yedek doğrulanamadı; eski kuyruk Drive'a gönderilmedi."));
+        }
         String json = readSnapshot(app);
         if (json == null || json.trim().isEmpty()) {
             return errorResult("NO_LOCAL_SNAPSHOT", "Henüz Google Drive'a gönderilecek yerel kopya yok.");
@@ -629,7 +681,7 @@ final class GarajimDriveBackupStore {
         }
     }
 
-    private static void writeSnapshot(Context context, String json) throws Exception {
+    private static synchronized void writeSnapshot(Context context, String json) throws Exception {
         validateBackup(json);
         File target = new File(context.getFilesDir(), SNAPSHOT_FILE);
         File temporary = new File(context.getFilesDir(), SNAPSHOT_FILE + ".tmp");
@@ -639,18 +691,17 @@ final class GarajimDriveBackupStore {
             output.flush();
             output.getFD().sync();
         }
-        if (target.exists() && !target.delete()) throw new IOException("Eski yerel kuyruk dosyası değiştirilemedi.");
-        if (!temporary.renameTo(target)) {
-            try (FileOutputStream output = new FileOutputStream(target)) {
-                output.write(bytes);
-                output.flush();
-                output.getFD().sync();
-            }
+        try {
+            // POSIX rename atomically replaces the previous file on the same filesystem.
+            // If this fails, keep the previous good snapshot rather than deleting it first.
+            Os.rename(temporary.getAbsolutePath(), target.getAbsolutePath());
+        } catch (ErrnoException error) {
             temporary.delete();
+            throw new IOException("Yerel kuyruk atomik güncellenemedi; önceki kopya korundu.", error);
         }
     }
 
-    static String readSnapshot(Context context) throws Exception {
+    static synchronized String readSnapshot(Context context) throws Exception {
         File file = new File(context.getFilesDir(), SNAPSHOT_FILE);
         if (!file.exists() || !file.isFile()) return null;
         try (FileInputStream input = new FileInputStream(file)) {
