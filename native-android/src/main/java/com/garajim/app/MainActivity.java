@@ -368,8 +368,17 @@ public class MainActivity extends BridgeActivity {
                     if ("sync".equals(command)) GarajimDriveBackupStore.markConflict(this, false);
                 }
             } catch (GarajimDriveBackupStore.DriveApiException error) {
-                if (error.statusCode == 401) GarajimDriveBackupStore.markAuthRequired(this, true);
-                result = driveError(error.statusCode == 401 ? "AUTH_REQUIRED" : "DRIVE_API_ERROR", safeDriveMessage(error));
+                if (error.statusCode == 401) {
+                    GarajimDriveBackupStore.markAuthRequired(this, true);
+                    result = driveError("AUTH_REQUIRED", safeDriveMessage(error));
+                } else if (error.statusCode == 412 || error.statusCode == 409) {
+                    GarajimDriveBackupStore.markConflict(this, true);
+                    result = driveError("CONFLICT", safeDriveMessage(error));
+                } else if (error.statusCode == 408 || error.statusCode == 429 || error.statusCode >= 500) {
+                    result = driveError("DRIVE_ERROR", safeDriveMessage(error));
+                } else {
+                    result = driveError("DRIVE_API_ERROR", safeDriveMessage(error));
+                }
             } catch (Exception error) {
                 result = driveError("DRIVE_ERROR", safeDriveMessage(error));
             }
