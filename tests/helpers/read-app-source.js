@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const APP_MODULES = ['core.js', 'garage.js', 'backup.js', 'settings.js', 'achievements.js', 'ride-dna.js', 'ride-session.js', 'navigation.js', 'journey-tools.js', 'assistant.js', 'studio.js', 'app-boot.js'];
+const APP_MODULES = ['core.js', 'garage.js', 'backup.js', 'drive-backup.js', 'settings.js', 'achievements.js', 'ride-dna.js', 'ride-session.js', 'navigation.js', 'journey-tools.js', 'assistant.js', 'studio.js', 'app-boot.js'];
 const newline = String.fromCharCode(10);
 
 function readAppSource(root) {
