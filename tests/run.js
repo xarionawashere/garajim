@@ -40,7 +40,10 @@ function diagnostics(output) {
     /^\s+at /.test(line) ||
     /^node:internal\//.test(line)
   );
-  return (useful.length ? useful.slice(0, 12) : lines.filter(line => line.trim()).slice(-8)).join('\n');
+  const selected = useful.length ? useful.slice(0, 12) : lines.filter(line => line.trim()).slice(-8);
+  // Minified stylesheets can appear on one very long JSDOM error line; cap diagnostics
+  // so CI output stays readable and doesn't drown out the actual assertion failures.
+  return selected.map(line => line.length > 500 ? line.slice(0, 497) + '...' : line).join('\n');
 }
 
 for (const file of suites) {
