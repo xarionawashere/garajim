@@ -10,7 +10,7 @@
 
 Garajım, araç sahipliğinin günlük takibini tek bir yerde toplar: aracını tanımla, bakım planını ve hatırlatmalarını düzenle, yakıt ile masrafları kaydet ve zaman içindeki değişimi gör. GPS sürüş kaydı ve uyumlu Wear OS saat kontrolleri bu günlük araç defterini tamamlar.
 
-**Kaynak sürümü: 1.4.8.** Bu depo Android telefon uygulamasını ve ayrı Wear OS uygulamasını üretmek için gereken kaynakları içerir. Telefon ve saat paketleri aynı sürüm numarasıyla üretilir. Etiketli bir sürümün test ve imzalı derleme adımları başarılı olursa iki APK, GitHub Releases sayfasında kalıcı indirme dosyaları olarak yayımlanır.
+**Kaynak sürümü: 1.4.7.** Bu depo Android telefon uygulamasını ve ayrı Wear OS uygulamasını üretmek için gereken kaynakları içerir. Telefon ve saat paketleri aynı sürüm numarasıyla üretilir. Etiketli bir sürümün test ve imzalı derleme adımları başarılı olursa iki APK, GitHub Releases sayfasında kalıcı indirme dosyaları olarak yayımlanır.
 
 ## Günlük kullanımın ana akışı
 
@@ -96,6 +96,10 @@ Garajım, kişisel araç verilerini öncelikle cihazındaki uygulama depolaması
 
 Yedekleme kapsamı dışa aktarma türüne göre değişir. Telefonu değiştirmeden, uygulama verilerini temizlemeden veya uygulamayı kaldırmadan önce manuel yedek al ve dosyayı cihaz dışında güvenli bir yere kopyala.
 
+## İsteğe bağlı Google Drive yedekleme
+
+Garajım varsayılan olarak yerel çalışır. Ayarlar içinden Google Drive'a bağlanmak ve ardından **anlık eşitlemeyi ayrıca açmak** isteğe bağlıdır. Açık olduğunda cihazdaki kayıtlar tek bir `Garajim-Senkron.json` dosyasına eşitlenebilir; günlük/haftalık veya seçilen aralıkla tarihli tam yedekler de saklanır. Eşitleme kapalıyken yerel kayıtlar kaynak olarak kalır ve Drive dosyası güncellenmez. Drive yedeği araç verileri ve sürüş GPS noktaları içerebilir; ilk aktarımda bu veri hareketini onaylaman gerekir. Google Cloud OAuth yapılandırması ve sınırlar için [Google Drive yedekleme rehberi](docs/GOOGLE_DRIVE_YEDEKLEME.md).
+
 ## Bilmen gerekenler
 
 Garajım araç yönetimi ve sürüş kaydı için yardımcı bir uygulamadır; araç elektronik kontrol ünitesine/OBD-II sistemine bağlanmaz. Hız ve konum değerleri GPS kalitesine, cihaza ve çevre koşullarına bağlıdır. Navigasyon için internet gerekir; canlı trafik bilgisi sunulmaz. Harita ve rota sağlayıcılarının herkese açık uç noktaları hizmet garantisi vermez.
@@ -137,14 +141,14 @@ GitHub Actions kilitli bağımlılık listesini kurar, yerel web paketini oluşt
 
 | Alan | İçerik |
 |---|---|
-| index.html | Tema ilk çizim ayarı, sayfa metadata'sı, CSS bağlantıları, görünüm include listesi ve classic script sırası |
-| src/views/ | Garaj, sosyal, Studio, sürüş haritası, modallar, navigasyon ve onboarding için HTML parçaları |
-| src/css/ | Temel tasarım kuralları, bileşenler, temalar, rozetler, garaj, keşif ve Studio stilleri |
-| src/js/ | Telefon arayüzü, veri yönetimi ve garaj, bakım, yedekleme, sürüş, navigasyon, Studio ve başarım davranışları |
-| scripts/assemble-html.js | Kaynak HTML parçalarını güvenli doğrulamalarla build/test sırasında birleştirir |
+| `index.html` | Tema ilk çizim ayarı, sayfa metadata'sı, CSS bağlantıları, görünüm include listesi ve classic script sırası |
+| `src/views/` | Garaj, sosyal, Studio, sürüş haritası, modallar, navigasyon ve onboarding için HTML parçaları |
+| `src/css/` | Temel tasarım kuralları, bileşenler, temalar, rozetler, garaj, keşif ve Studio stilleri |
+| `src/js/` | Telefon arayüzü, veri yönetimi, yedek güvenliği ve isteğe bağlı Google Drive eşitlemesi dahil uygulama davranışları |
+| `scripts/assemble-html.js` | Kaynak HTML parçalarını güvenli doğrulamalarla build/test sırasında birleştirir |
 | native-android/ | Capacitor Android köprüsü, sürüş foreground servisi, medya kontrolü, widget, hatırlatma ve Wear OS bağlantısı |
 | native-wear/ | Wear OS arayüzü, sürüş kontrolleri ve mini rota çizimi |
-| build-web.js | HTML şablonunu birleştirir; JavaScript/CSS kaynaklarını ve gerekli arayüz kütüphanelerini çevrimdışı pakete koyar |
+| `build-web.js` | HTML şablonunu birleştirir; CSS ve gerekli arayüz kütüphanelerini çevrimdışı pakete koyar |
 | package.json / package-lock.json | Doğrudan bağımlılıkları ve tekrarlanabilir kurulum için sabitlenmiş sürümleri tanımlar |
 | scripts/ci-version.py | Telefon ve Wear OS APK sürüm numaralarını tek kaynaktan üretir |
 | .github/workflows/build-apk.yml | Testleri çalıştırır, telefon ve Wear OS sürümlerini eşitler, iki APK'yı derler ve etiketli sürümlerde GitHub Release yayımlar |
