@@ -99,7 +99,7 @@
                 android:gravity="center" android:text="Mini rota" android:textColor="#64748B" android:textSize="9sp"/>
         </LinearLayout>
 
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center_vertical" android:orientation="horizontal">
+        <LinearLayout android:id="@+id/wearMusicCard" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center_vertical" android:orientation="horizontal">
             <ImageView android:id="@+id/wearMusicArt" android:layout_width="42dp" android:layout_height="42dp"
                 android:background="@drawable/btn_music" android:src="@android:drawable/ic_media_play"
                 android:scaleType="centerCrop" android:contentDescription="Albüm kapağı" android:padding="10dp"/>
@@ -130,7 +130,7 @@
         <TextView android:id="@+id/wearPark" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:gravity="center" android:visibility="gone" android:textColor="#93C5FD" android:textSize="11sp"/>
 
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:orientation="horizontal">
+        <LinearLayout android:id="@+id/wearQuickActions" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:orientation="horizontal">
             <Button android:id="@+id/btnFuelQuick" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1"
                 android:layout_marginEnd="4dp" android:text="Yakıt" android:textAllCaps="false" android:background="@drawable/btn_secondary" android:textColor="#FDE68A"/>
             <Button android:id="@+id/btnKmQuick" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1"

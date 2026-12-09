@@ -30,4 +30,11 @@ check(/versionCode\s+1004008/.test(gradle) && /versionName "1\.4\.8"/.test(gradl
   && /python3 scripts\/ci-version\.py/.test(workflow)
   && /major \* 1_000_000 \+ minor \* 1_000 \+ patch/.test(fs.readFileSync(path.join(root, 'scripts/ci-version.py'), 'utf8'))
   && /"version": "1\.4\.8"/.test(pkg), 'Telefon, saat ve kaynak paket sürümleri 1.4.8 olarak eşleşir');
+const wearActivity = fs.readFileSync(path.join(root, 'native-wear/src/main/java/com/garajim/wear/WearMainActivity.java'), 'utf8');
+check(xml.includes('android:id="@+id/wearMusicCard"')
+  && xml.includes('android:id="@+id/wearQuickActions"'), 'Müzik ve hızlı garaj eylemleri ayrı, sabit kimlikli sayfa gruplarına sahiptir');
+check(wearActivity.includes('id==R.id.wearMusicCard')
+  && wearActivity.includes('id==R.id.wearQuickActions')
+  && !wearActivity.includes('i==14')
+  && !wearActivity.includes('i==17'), 'Wear OS sayfa yönlendirmesi kırılgan çocuk indekslerine bağlı değildir');
 process.exit(failures ? 1 : 0);

@@ -1,5 +1,9 @@
 // Backup, restore, and exports.
 // Classic script: globals are shared with other files in index.html's intentional load order.
+// Keep imports bounded so malformed or hostile files cannot exhaust memory or lock the UI.
+const BACKUP_IMPORT_MAX_BYTES = 25 * 1024 * 1024;
+const BACKUP_IMPORT_MAX_RIDES = 10000;
+const BACKUP_IMPORT_MAX_STUDIO_PROJECTS = 1000;
 function backupReadJson(key) {
     try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : null; }
     catch (e) { return null; }
@@ -29,9 +33,33 @@ function backupReadJson(key) {
       pendingRide: pendingRide && pendingRide.id ? pendingRide : null
     };
   }
+  function backupOperationStatus(state, message) {
+    const el = document.getElementById('backupOperationStatus');
+    if (!el) return;
+    el.dataset.state = state || '';
+    el.textContent = message || '';
+  }
   async function exportData() {
-    const via = await saveFileToast('garajim-yedek-' + todayStr() + '.json', 'application/json', JSON.stringify(backupBundle(), null, 2), 'Yedek');
-    if (via !== 'cancel') { localStorage.setItem('garaj_last_backup', todayStr()); updateBackupInfo(); achievementRecordActivity('backup'); achievementEvaluate('backup'); }
+    const button = document.getElementById('exportBackupButton');
+    if (button && button.disabled) return;
+    if (button) { button.disabled = true; button.setAttribute('aria-busy', 'true'); }
+    backupOperationStatus('loading', 'Yedek hazırlanıyor…');
+    try {
+      const payload = JSON.stringify(backupBundle(), null, 2);
+      const via = await saveFileToast('garajim-yedek-' + todayStr() + '.json', 'application/json', payload, 'Yedek');
+      if (via === 'cancel') { backupOperationStatus('', 'Yedekleme iptal edildi.'); return; }
+      localStorage.setItem('garaj_last_backup', todayStr());
+      updateBackupInfo();
+      achievementRecordActivity('backup');
+      achievementEvaluate('backup');
+      backupOperationStatus('success', 'Yedek dosyası hazır. Son yedek tarihi güncellendi.');
+      toast('Yedek başarıyla oluşturuldu');
+    } catch (error) {
+      backupOperationStatus('error', 'Yedek oluşturulamadı. Depolama alanını kontrol edip tekrar dene.');
+      toast('Yedek dışa aktarılamadı. Depolama alanını kontrol edip tekrar dene.');
+    } finally {
+      if (button) { button.disabled = false; button.removeAttribute('aria-busy'); }
+    }
   }
   // Sürüş eklentileri (işaretler, kartlar, DNA, güzergâh sayacı, asfalt) — yedeğe dahil
   function rideExtrasGet() {
@@ -129,9 +157,20 @@ function backupReadJson(key) {
   }
 
   function importData(e) {
-    const file = e.target.files[0];
+    const input = e && e.target;
+    const file = input && input.files && input.files[0];
     if (!file) return;
+    // Clear the picker immediately so selecting the same file again retries it.
+    try { if (input && 'value' in input) input.value = ''; } catch (ignore) {}
+    if (Number.isFinite(file.size) && file.size > BACKUP_IMPORT_MAX_BYTES) {
+      backupOperationStatus('error', 'Dosya çok büyük. En fazla 25 MB içe aktarılabilir.');
+      alert('Yedek dosyası çok büyük. En fazla 25 MB boyutundaki dosyalar içe aktarılabilir.');
+      return;
+    }
+    backupOperationStatus('loading', 'Yedek dosyası okunuyor…');
     const r = new FileReader();
+    r.onerror = () => { backupOperationStatus('error', 'Yedek dosyası okunamadı. Erişimini kontrol edip tekrar dene.'); alert('Yedek dosyası okunamadı. Dosyanın erişilebilir olduğunu kontrol edip tekrar dene.'); };
+    r.onabort = () => { backupOperationStatus('', 'Yedek dosyasını okuma işlemi iptal edildi.'); alert('Yedek dosyasını okuma işlemi iptal edildi.'); };
     r.onload = () => {
       if (window.GarajimDrive && typeof window.GarajimDrive.beginImport === 'function') {
         try { window.GarajimDrive.beginImport(); } catch (e) {}
@@ -146,8 +185,14 @@ function backupReadJson(key) {
         const data = bundle ? raw.vehicles : raw;
         if (!Array.isArray(data) || data.length > 500) throw new Error('Dosya biçimi veya kayıt sayısı geçersiz');
         if (!data.every(v => v && typeof v === 'object' && !Array.isArray(v))) throw new Error('Her araç kaydı nesne olmalı');
+        if (bundle && raw.rides != null && !Array.isArray(raw.rides)) throw new Error('Yedekteki sürüş bölümü geçersiz');
+        if (bundle && Array.isArray(raw.rides) && raw.rides.length > BACKUP_IMPORT_MAX_RIDES) throw new Error('Yedekte 10.000 sürüş sınırı aşılıyor');
+        if (bundle && raw.studioProjects != null && !Array.isArray(raw.studioProjects)) throw new Error('Yedekteki Studio proje bölümü geçersiz');
+        if (bundle && Array.isArray(raw.studioProjects) && raw.studioProjects.length > BACKUP_IMPORT_MAX_STUDIO_PROJECTS) throw new Error('Yedekte 1.000 Studio projesi sınırı aşılıyor');
+        if (bundle && raw.extras != null && (typeof raw.extras !== 'object' || Array.isArray(raw.extras))) throw new Error('Yedekteki ek veriler bölümü geçersiz');
         const rides = bundle && Array.isArray(raw.rides) ? raw.rides : [];
         if (!confirm(data.length + ' araç' + (rides.length ? ' ve ' + rides.length + ' sürüş' : '') + ' yüklenecek. Araç listen yenisiyle değişir; cihazdaki kayıtlı sürüşlerin korunur. Devam?')) {
+          backupOperationStatus('', 'Geri yükleme iptal edildi; mevcut veriler değişmedi.');
           if (window.GarajimDrive && typeof window.GarajimDrive.finishImport === 'function') { try { window.GarajimDrive.finishImport(false); } catch (e) {} }
           return;
         }
@@ -215,6 +260,7 @@ function backupReadJson(key) {
         if (restoredDraft) setTimeout(() => { try { rideTryRecover(); } catch (x) {} }, 250);
         const recovery = [restoredDraft ? 'yarım sürüş taslağı' : '', restoredPending ? 'bekleyen sürüş özeti' : ''].filter(Boolean);
         try { achievementEvaluate('import', { silent: true }); } catch (x) {}
+        backupOperationStatus('success', 'Geri yükleme tamamlandı. ' + vehicles.length + ' araç işlendi.');
         toast('Geri yükleme tamam' +
           (rides.length ? ' · ' + rideMerge.imported + ' yeni sürüş' : '') +
           (rideMerge.omittedForStorage ? ' · depolama sınırı nedeniyle ' + rideMerge.omittedForStorage + ' sürüş eklenemedi' : '') +
@@ -224,6 +270,7 @@ function backupReadJson(key) {
           (recovery.length ? ' · ' + recovery.join(' + ') : ''));
         if (window.GarajimDrive && typeof window.GarajimDrive.finishImport === 'function') { try { window.GarajimDrive.finishImport(true); } catch (e) {} }
       } catch (error) {
+        backupOperationStatus('error', 'Geri yükleme tamamlanamadı. Mevcut veriler korunmaya çalışıldı.');
         if (storageSnapshot !== null) {
           vehicles = vehiclesBefore;
           try { if (ride) ride.pendingSummary = pendingRideBefore; } catch (e) {}
@@ -243,12 +290,14 @@ function backupReadJson(key) {
             alert('Geri yükleme başarısız oldu. Cihazdaki önceki yerel kayıtlar korundu.');
           }
         } else {
-          alert('Geçersiz dosya');
+          const message = error && typeof error.message === 'string' ? error.message : '';
+          alert(message && !/QuotaExceededError|SecurityError|DOMException/.test(message) ? message : 'Geçersiz dosya veya okunamayan yedek biçimi');
         }
         if (window.GarajimDrive && typeof window.GarajimDrive.finishImport === 'function') { try { window.GarajimDrive.finishImport(false); } catch (e) {} }
       }
     };
     r.onerror = () => {
+      backupOperationStatus('error', 'Yedek dosyası okunamadı. Erişimini kontrol edip tekrar dene.');
       if (window.GarajimDrive && typeof window.GarajimDrive.finishImport === 'function') { try { window.GarajimDrive.finishImport(false); } catch (e) {} }
       alert('Yedek dosyası okunamadı');
     };

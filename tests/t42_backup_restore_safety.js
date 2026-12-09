@@ -65,8 +65,67 @@ async function importBundle(window, bundle) {
   await new Promise(resolve => setTimeout(resolve, 300));
 }
 
+async function importRaw(window, raw) {
+  const file = new window.File([raw], 'garajim-backup.json', { type: 'application/json' });
+  window.importData({ target: { files: [file], value: 'garajim-backup.json' } });
+  await new Promise(resolve => setTimeout(resolve, 300));
+}
+
 (async () => {
   try {
+    // File-size guard must run before FileReader and leave all existing local data untouched.
+    const sizeCaptures = {};
+    const sizeWindow = await makeWindow({ garaj_v4: [{ id: 'size-guard-vehicle', plate: '01 SAFE 001' }] }, sizeCaptures);
+    const sizeBefore = sizeWindow.localStorage.getItem('garaj_v4');
+    const fakeInput = { files: [{ size: 25 * 1024 * 1024 + 1 }], value: 'oversized.json' };
+    sizeWindow.importData({ target: fakeInput });
+    ok(sizeWindow.localStorage.getItem('garaj_v4') === sizeBefore, '25 MB üzerindeki yedek dosyası mevcut araç verisini değiştirmez');
+    ok((sizeCaptures.alerts || []).some(message => message.includes('çok büyük')), 'büyük yedek dosyası anlaşılır hata verir');
+    ok(fakeInput.value === '', 'dosya seçici aynı dosyanın yeniden seçilebilmesi için temizlenir');
+    sizeWindow.close();
+
+    // A failed export must not create a false "last backup" timestamp or leak a rejected promise.
+    const exportCaptures = {};
+    const exportWindow = await makeWindow({ garaj_v4: [{ id: 'export-guard-vehicle', plate: '06 SAFE 006' }] }, exportCaptures);
+    exportWindow.toast = message => (exportCaptures.toasts ||= []).push(String(message));
+    exportWindow.saveFileToast = async () => { throw new Error('simulated share failure'); };
+    await exportWindow.exportData();
+    ok(exportWindow.localStorage.getItem('garaj_last_backup') == null, 'başarısız dışa aktarma son yedek tarihini güncellemez');
+    ok((exportCaptures.toasts || []).some(message => message.includes('dışa aktarılamadı')), 'başarısız dışa aktarma kullanıcıya anlaşılır hata verir');
+    exportWindow.close();
+
+    // Invalid JSON and wrong-typed bundle sections must not mutate the local garage.
+    const malformedCaptures = {};
+    const malformedWindow = await makeWindow({ garaj_v4: [{ id: 'malformed-guard-vehicle', plate: '04 SAFE 004' }] }, malformedCaptures);
+    const malformedBefore = malformedWindow.localStorage.getItem('garaj_v4');
+    await importRaw(malformedWindow, '{ definitely not json');
+    ok(malformedWindow.localStorage.getItem('garaj_v4') === malformedBefore, 'bozuk JSON mevcut araç verisini değiştirmez');
+    ok((malformedCaptures.alerts || []).some(message => message.includes('JSON') || message.includes('Geçersiz')), 'bozuk JSON için kullanıcıya hata gösterilir');
+    await importBundle(malformedWindow, {
+      app: 'garajim', version: 4, exportedAt: new Date().toISOString(),
+      vehicles: [{ id: 'wrong-section-vehicle', plate: '05 NEW 005' }], rides: {}
+    });
+    ok(malformedWindow.localStorage.getItem('garaj_v4') === malformedBefore, 'yanlış tipte sürüş bölümü araç listesini değiştirmez');
+    ok((malformedCaptures.alerts || []).some(message => message.includes('sürüş bölümü geçersiz')), 'yanlış tipte yedek bölümü açıkça raporlanır');
+    malformedWindow.close();
+
+    // Bundle section limits reject pathological arrays before confirmation or writes.
+    const limitCaptures = {};
+    const limitWindow = await makeWindow({ garaj_v4: [{ id: 'limit-guard-vehicle', plate: '02 SAFE 002' }] }, limitCaptures);
+    const limitBefore = limitWindow.localStorage.getItem('garaj_v4');
+    await importBundle(limitWindow, {
+      app: 'garajim', version: 4, exportedAt: new Date().toISOString(),
+      vehicles: [{ id: 'incoming-limit-vehicle', plate: '03 NEW 003' }],
+      rides: Array.from({ length: 10001 }, (_, index) => ({
+        id: 'limit-ride-' + index, date: new Date().toISOString(), vehicleId: 'incoming-limit-vehicle',
+        dist: 1, time: 1, avg: 1, max: 1, pts: []
+      }))
+    });
+    ok(limitWindow.localStorage.getItem('garaj_v4') === limitBefore, '10.000 sürüş sınırını aşan yedek mevcut araç verisini değiştirmez');
+    ok((limitCaptures.alerts || []).some(message => message.includes('10.000 sürüş sınırı')), 'aşırı sürüş sayısı kullanıcıya açıkça bildirilir');
+    ok((limitCaptures.confirmations || []).length === 0, 'geçersiz büyüklükte yedek onay ekranına ulaşmaz');
+    limitWindow.close();
+
     const originalVehicles = [{ id: 'old-vehicle', plate: '34 ABC 123', brand: 'Honda', model: 'CB' }];
     const originalRides = Array.from({ length: 175 }, (_, index) => ({
       id: 'old-ride-' + index,

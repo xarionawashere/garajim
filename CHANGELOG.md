@@ -1,3 +1,12 @@
+## Unreleased — Veri güvenliği ve Wear OS sağlamlaştırması
+- Yedek içe aktarmada dosya boyutu ve koleksiyon sınırları doğrulanır; aşırı büyük veya bozuk dosyalar yerel veriye dokunmadan reddedilir.
+- Dosya okuma hatası/iptali için anlaşılır geri bildirim ve aynı dosyayı yeniden seçme desteği eklendi.
+- Yedek dışa aktarma başarısız olduğunda son yedek tarihi başarı varmış gibi güncellenmez; hata kullanıcıya bildirilir.
+- Wear OS sayfa grupları sayısal çocuk indeksleri yerine kararlı view ID'leriyle belirlenir; XML düzenlemesi müzik/garaj kontrollerini yanlış sayfaya taşımaz.
+- Büyük yedek ve Wear OS sayfa sırası için regresyon kontrolleri eklendi.
+- Telefon/saat manuel test matrisi ve kapsam sınırları docs/PRODUCT_HARDENING.md içinde.
+- Google Drive/OAuth davranışı bu değişiklik kümesinin kapsamı dışındadır.
+
 ## 1.4.8 — Otomatik güncelleme ve hava durumu düzeltmeleri
 - Telefon ve Wear OS için imzalı APK'larla GitHub Release üzerinden sürüm dağıtımı ve uygulama içi güncelleme akışı eklendi.
 - Açık dünya haritasındaki yağmur/kar efektlerinin katman sıralaması düzeltildi.
