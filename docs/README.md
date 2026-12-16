@@ -4,6 +4,7 @@ The repository root keeps the project overview and current release history. Supp
 
 ## Guides
 
+- [ANDROID_AUTO_ENTEGRASYON_PLANI.md](./ANDROID_AUTO_ENTEGRASYON_PLANI.md) — Android Auto için ilk mimari kararlar, kategori uygunluğu ve test yol haritası.
 - [GOOGLE_DRIVE_YEDEKLEME.md](./GOOGLE_DRIVE_YEDEKLEME.md) — Drive bağlantısı, eşitleme, otomatik yedekler ve OAuth kurulumu.
 
 - [ARKA-PLAN-SURUS-KURULUM.md](./guides/ARKA-PLAN-SURUS-KURULUM.md)
@@ -30,7 +31,7 @@ These files are retained for historical context; they describe earlier versions 
 - [WearMainActivity-send-fix.patch](./archive/WearMainActivity-send-fix.patch) (historical patch; already included in current sources)
 - [10_ASAMA_RAPORU.md](./archive/10_ASAMA_RAPORU.md)
 - [DUZELTMELER.txt](./archive/DUZELTMELER.txt)
-- [GARAJIM_6_ASAMA_KONTROL_RAPORU.txt](./archive/GARAJIM_6_ASAMA_KONTROL_RAPORU.txt)
+- [GARAJIM_6_ASAMA_KONTROL_RAPORU.md](./archive/GARAJIM_6_ASAMA_KONTROL_RAPORU.md)
 - [PROJE-DENETIMI-VE-YOL-HARITASI.md](./archive/PROJE-DENETIMI-VE-YOL-HARITASI.md)
 - [TESLIM-RAPORU-1.3.8.md](./archive/TESLIM-RAPORU-1.3.8.md)
 - [TESLIM-RAPORU-1.3.9-TAM-PROJE.md](./archive/TESLIM-RAPORU-1.3.9-TAM-PROJE.md)
