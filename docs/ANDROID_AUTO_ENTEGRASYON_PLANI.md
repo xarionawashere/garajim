@@ -2,7 +2,7 @@
 
 - Durum: İlk karar taslağı; uygulama koduna henüz dokunulmadı.
 - Tarih: 2026-12-16
-- Çalışma dalı: \`docs/android-auto-integration-plan\`
+- Çalışma dalı: `docs/android-auto-integration-plan`
 - Amaç: Android Auto için gerçekçi bir teknik yol seçmek; mevcut telefon ve Wear OS özelliklerini korumak.
 
 ## 1. Yönetici özeti
@@ -15,12 +15,12 @@ Bu PR yalnızca planlama belgesi ve dokümantasyon dizinindeki bağlantı içind
 
 ## 2. Mevcut depodan doğrulananlar
 
-- Android uygulama paketi Capacitor tabanlıdır; \`package.json\` içinde \`@capacitor/android\` ve \`@capacitor/core\` 6.x ailesi bulunur.
-- \`.github/workflows/build-apk.yml\`, Android projesini CI sırasında \`npx cap add android\` ve \`npx cap sync android\` ile üretir; \`native-android/\` altındaki Java dosyaları bu geçici Android projesine kopyalanır ve manifest/Gradle ayarlarının bir bölümü iş akışında eklenir.
-- Araç kayıtları web tarafında \`localStorage\` içindeki \`garaj_v4\` anahtarından okunur (\`src/js/core.js\`).
-- Yerel \`GarajimNativeBridge.syncWidget(...)\` köprüsü widget'lar için seçilmiş araç alanlarını, bakım özetini ve yaklaşan hatırlatmaları Android tarafına aktarır. Bu mevcut özet, bütün araç geçmişini, masraf satırlarını veya tüm bakım kayıtlarını genel amaçlı bir Android Auto veri deposu olarak sunmaz.
-- \`src/js/navigation.js\` içinde rota arama, manevra/yönlendirme metinleri ve sesli yönlendirme akışı vardır. Ancak bu akış mevcut web görünümüne ve mevcut rota/veri katmanına bağlıdır; Android for Cars App Library ile uyumlu olduğu henüz gösterilmedi.
-- Ana daldaki kaynak taramasında \`CarAppService\` veya \`androidx.car.app\` entegrasyonu bulunmadı. Bu nedenle mevcut uygulama Android Auto'ya hazır kabul edilemez; ayrı bir araç arayüzü entegrasyonu gerekir.
+- Android uygulama paketi Capacitor tabanlıdır; `package.json` içinde `@capacitor/android` ve `@capacitor/core` 6.x ailesi bulunur.
+- `.github/workflows/build-apk.yml`, Android projesini CI sırasında `npx cap add android` ve `npx cap sync android` ile üretir; `native-android/` altındaki Java dosyaları bu geçici Android projesine kopyalanır ve manifest/Gradle ayarlarının bir bölümü iş akışında eklenir.
+- Araç kayıtları web tarafında `localStorage` içindeki `garaj_v4` anahtarından okunur (`src/js/core.js`).
+- Yerel `GarajimNativeBridge.syncWidget(...)` köprüsü widget'lar için seçilmiş araç alanlarını, bakım özetini ve yaklaşan hatırlatmaları Android tarafına aktarır. Bu mevcut özet, bütün araç geçmişini, masraf satırlarını veya tüm bakım kayıtlarını genel amaçlı bir Android Auto veri deposu olarak sunmaz.
+- `src/js/navigation.js` içinde rota arama, manevra/yönlendirme metinleri ve sesli yönlendirme akışı vardır. Ancak bu akış mevcut web görünümüne ve mevcut rota/veri katmanına bağlıdır; Android for Cars App Library ile uyumlu olduğu henüz gösterilmedi.
+- Ana daldaki kaynak taramasında `CarAppService` veya `androidx.car.app` entegrasyonu bulunmadı. Bu nedenle mevcut uygulama Android Auto'ya hazır kabul edilemez; ayrı bir araç arayüzü entegrasyonu gerekir.
 
 ## 3. İlk mimari kararlar
 
@@ -62,7 +62,7 @@ Garajım'ın kayıtları bugün öncelikle cihazdaki web uygulaması verisidir. 
 
 ### ADR-05 — Yeni araç arayüzü mevcut uygulamadan ayrıştırılır
 
-Kategorinin uygun olduğu doğrulanırsa olası teknik yön, Android for Cars App Library ile ayrı bir araç arayüzü katmanıdır: \`CarAppService\`, oturum/screen yapıları ve sürüşe uygun şablonlar.
+Kategorinin uygun olduğu doğrulanırsa olası teknik yön, Android for Cars App Library ile ayrı bir araç arayüzü katmanıdır: `CarAppService`, oturum/screen yapıları ve sürüşe uygun şablonlar.
 
 Bu entegrasyon, mevcut Capacitor/WebView ekranını araç ekranında zorla açma yaklaşımı değildir. Native kaynakların CI sırasında üretilen Android projesine nasıl eklendiği ayrıca ele alınmalıdır: bağımlılık, manifest hizmet kaydı ve gerekli metadata, mevcut GitHub Actions üretim zinciriyle birlikte yönetilmelidir.
 
@@ -76,7 +76,7 @@ Gerçek araçta test ve dağıtım için resmî test kanalları, Android Auto ka
 
 ## 4. Karar ağacı
 
-\`\`\`mermaid
+```mermaid
 flowchart TD
     A["Android Auto entegrasyonu"] --> B["Mevcut ürün işlevi ve kategori uygunluğu"]
     B --> C{"Gerçekten desteklenen kategoriye uyuyor mu?"}
@@ -89,7 +89,7 @@ flowchart TD
     I --> J["Gerçek araç / iç test dağıtımı"]
     A --> K["Teybin kendi Android sistemi doğrulanırsa"]
     K --> L["Ayrı APK / ADB araştırması"]
-\`\`\`
+```
 
 ## 5. Uygulama aşamaları
 
@@ -106,9 +106,9 @@ flowchart TD
 
 ### Aşama 2 — Ayrı, küçük native prototip
 Kategori geçidini geçerse:
-- \`androidx.car.app\` sürümünü, projenin üretim zinciri ve güncel Android dokümantasyonuyla uyumlu biçimde seç.
-- \`CarAppService\`, oturum ve en küçük gerekli ekran(lar)ı ekle.
-- Gerekli manifest/Gradle değişikliklerini yalnızca \`.github/workflows/build-apk.yml\` içinde üretilen Android projesine doğru şekilde uygula.
+- `androidx.car.app` sürümünü, projenin üretim zinciri ve güncel Android dokümantasyonuyla uyumlu biçimde seç.
+- `CarAppService`, oturum ve en küçük gerekli ekran(lar)ı ekle.
+- Gerekli manifest/Gradle değişikliklerini yalnızca `.github/workflows/build-apk.yml` içinde üretilen Android projesine doğru şekilde uygula.
 - Mevcut uygulama arayüzü/işlevleri ve Wear OS için regresyon riski oluşturma.
 
 ### Aşama 3 — Veri akışı
@@ -118,7 +118,7 @@ Kategori geçidini geçerse:
 - Veriyi çoğaltan yeni bir bulut hesabı ya da zorunlu sunucu ekleme.
 
 ### Aşama 4 — Doğrulama
-- Mevcut \`npm test\` ve Android paket üretim hattını çalıştır.
+- Mevcut `npm test` ve Android paket üretim hattını çalıştır.
 - Android Auto DHU üzerinden kategoriye özgü kalite kontrol maddelerini dene.
 - Bağlantı kopması, boş araç listesi, eski veri, GPS/konum izni reddi, yönlendirme kesilmesi ve sürüş bitirme akışlarını sınayacak testleri ekle.
 - Test sonuçlarını gözlemlemeden “çalışıyor” olarak raporlama; gerçek araca erişim olmadan Fiat teybi üzerinde test yapıldığını söyleme.
@@ -130,7 +130,7 @@ Kategori geçidini geçerse:
 - Dokümantasyon indeksine bağlantı.
 
 **Hariç:**
-- \`main\` dalına doğrudan commit.
+- `main` dalına doğrudan commit.
 - Uygulama kodu veya manifest değişikliği.
 - Android Auto görünürlüğünü zorla açmaya çalışan uyumsuz faaliyetler.
 - Ekran yansıtma/bypass, teybe APK yükleme varsayımı veya ADB üzerinden teybe erişim iddiası.
