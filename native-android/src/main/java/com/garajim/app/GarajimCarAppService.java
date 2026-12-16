@@ -147,6 +147,7 @@ final class GarajimCarNavigationScreen extends Screen {
                     try { navigationManager.navigationEnded(); } catch (RuntimeException ignored) { }
                     navigationStarted = false;
                 }
+                try { navigationManager.clearNavigationManagerCallback(); } catch (RuntimeException ignored) { }
             }
         });
         mapRenderer.updateState(readState());
