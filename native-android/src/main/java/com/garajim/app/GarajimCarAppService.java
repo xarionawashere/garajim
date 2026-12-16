@@ -1,6 +1,6 @@
 package com.garajim.app;
 
-import android.app.ApplicationInfo;
+import android.content.pm.ApplicationInfo;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
@@ -15,7 +15,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.LruCache;
 import android.view.Surface;
-import android.view.SurfaceHolder;
 
 import androidx.annotation.NonNull;
 import androidx.car.app.AppManager;
