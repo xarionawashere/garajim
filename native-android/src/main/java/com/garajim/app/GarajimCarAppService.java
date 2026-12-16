@@ -33,6 +33,7 @@ import androidx.car.app.model.PaneTemplate;
 import androidx.car.app.model.Row;
 import androidx.car.app.model.Template;
 import androidx.car.app.navigation.NavigationManager;
+import androidx.car.app.navigation.NavigationManagerCallback;
 import androidx.car.app.navigation.model.NavigationTemplate;
 import androidx.car.app.navigation.model.RoutingInfo;
 import androidx.car.app.navigation.model.Step;
@@ -107,11 +108,22 @@ final class GarajimCarNavigationScreen extends Screen {
     private final GarajimCarMapRenderer mapRenderer;
     private final NavigationManager navigationManager;
     private boolean navigationStarted;
+    private boolean hostStopped;
 
     GarajimCarNavigationScreen(@NonNull CarContext carContext) {
         super(carContext);
         preferences = carContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         navigationManager = carContext.getCarService(NavigationManager.class);
+        navigationManager.setNavigationManagerCallback(new NavigationManagerCallback() {
+            @Override
+            public void onStopNavigation() {
+                // The host owns this stop request. Do not resume cluster/turn updates
+                // until the phone route itself ends and a new route is started.
+                hostStopped = true;
+                navigationStarted = false;
+                mainHandler.post(GarajimCarNavigationScreen.this::invalidate);
+            }
+        });
         mapRenderer = new GarajimCarMapRenderer(carContext);
         carContext.getCarService(AppManager.class).setSurfaceCallback(mapRenderer);
 
@@ -206,7 +218,7 @@ final class GarajimCarNavigationScreen extends Screen {
     }
 
     private boolean isActiveAndFresh(JSONObject state) {
-        if (!state.optBoolean("active", false)) return false;
+        if (hostStopped || !state.optBoolean("active", false)) return false;
         long updatedAt = state.optLong("updatedAt", 0);
         long age = System.currentTimeMillis() - updatedAt;
         return updatedAt > 0 && age >= -5_000 && age <= MAX_STATE_AGE_MS
@@ -215,6 +227,12 @@ final class GarajimCarNavigationScreen extends Screen {
     }
 
     private void syncNavigationManager(JSONObject state) {
+        boolean phoneRouteActive = state.optBoolean("active", false)
+                && state.optLong("updatedAt", 0) > 0
+                && System.currentTimeMillis() - state.optLong("updatedAt", 0) <= MAX_STATE_AGE_MS
+                && state.optJSONArray("routePoints") != null
+                && state.optJSONArray("routePoints").length() >= 2;
+        if (!phoneRouteActive) hostStopped = false;
         boolean active = isActiveAndFresh(state);
         try {
             if (active && !navigationStarted) {
