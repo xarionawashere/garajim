@@ -1,6 +1,6 @@
 # Android Auto entegrasyonu: ilk mimari kararlar
 
-- Durum: İlk karar taslağı; uygulama koduna henüz dokunulmadı.
+- Durum: İlk Android Auto navigasyon prototipi eklendi; CI ve DHU doğrulaması bekleniyor. Google Play yayını veya gerçek araç testi tamamlanmış sayılmaz.
 - Tarih: 2026-12-16
 - Çalışma dalı: `docs/android-auto-integration-plan`
 - Amaç: Android Auto için gerçekçi bir teknik yol seçmek; mevcut telefon ve Wear OS özelliklerini korumak.
@@ -11,7 +11,7 @@ Garajım için hedef, mevcut uygulamanın tamamını araç ekranına kopyalamak 
 
 **İlk yön:** Önce Android Auto telefon yansıtma yolunu araştır. Araç içi bağımsız Android işletim sistemi (Android Automotive OS veya üreticiye ait başka bir Android sistem) bulunduğunu varsayma. Kullanıcının 2021 Fiat Egea Lounge Plus teybinin Uconnect, Android Auto ve Apple CarPlay ibarelerini gösterdiği biliniyor; teyp üzerinde bağımsız Android işletim sistemi ya da ADB erişimi olduğu henüz doğrulanmadı.
 
-Bu PR yalnızca planlama belgesi ve dokümantasyon dizinindeki bağlantı içindir. APK, uygulama manifesti, bağımlılıklar, veri köprüsü ve sürüş davranışı değiştirilmez.
+PR başlangıçta dokümantasyonla açıldı; kullanıcı onayından sonra aynı dalda Android Auto navigasyon prototipi de eklendi. `main` dalına doğrudan commit yapılmadı. Değişiklikler ayrı Car App Service ve doğrulanmış, sınırlandırılmış navigasyon snapshot'ıyla sınırlıdır.
 
 ## 2. Mevcut depodan doğrulananlar
 
@@ -93,10 +93,10 @@ flowchart TD
 
 ## 5. Uygulama aşamaları
 
-### Aşama 0 — Bu PR: ilk kararlar
-- Yalnızca planı ve dokümantasyon indeksini ekle.
-- Ana dalda doğrudan değişiklik yapma.
-- Herhangi bir uygulama özelliğinin çalıştığı ya da test edildiği iddiasında bulunma.
+### Aşama 0 — İlk kararlar
+- Mimari plan ve dokümantasyon indeksi eklendi.
+- Kullanıcı onayı geldikten sonra uygulama prototipi aynı PR dalında geliştirilmeye başlandı.
+- `main` dalına doğrudan commit yapılmadı.
 
 ### Aşama 1 — Kategori uygunluğu kanıtı
 - Google'ın en güncel kategori tanımlarını ve navigasyon kalite kontrol listesini incele.
@@ -126,12 +126,14 @@ Kategori geçidini geçerse:
 ## 6. Bu PR'ın kapsamı
 
 **Dahil:**
-- Bu mimari plan.
-- Dokümantasyon indeksine bağlantı.
+- Bu mimari plan ve dokümantasyon indeksine bağlantı.
+- Ayrı Android Auto `CarAppService` ve `NavigationTemplate` prototipi.
+- WebView navigasyonundan sınırlandırılmış route snapshot aktarımı.
+- OSM tile surface renderer ve navigasyon metadata güncellemeleri.
+- GitHub Actions üretim hattında Car App Library bağımlılığı ve manifest kaydı.
 
 **Hariç:**
-- `main` dalına doğrudan commit.
-- Uygulama kodu veya manifest değişikliği.
+- `main` dalına doğrudan commit veya PR birleştirme.
 - Android Auto görünürlüğünü zorla açmaya çalışan uyumsuz faaliyetler.
 - Ekran yansıtma/bypass, teybe APK yükleme varsayımı veya ADB üzerinden teybe erişim iddiası.
 - Garajım'ın mevcut veri modelini, Drive yedeklemesini, Android widget'larını veya Wear OS senkronizasyonunu değiştirmek.
@@ -159,4 +161,25 @@ Bir sonraki kod PR'ına geçmeden önce:
 
 ---
 
-**Durum notu:** Bu belge, araştırma ve karar kapısıdır; Android Auto entegrasyonunun uygulandığını veya test edildiğini göstermez. Kategori uygunluğu doğrulanmadan uygulama koduna geçilmemelidir.
+## 9. Bu PR'daki prototip uygulaması ve açık doğrulamalar
+
+### Eklenen bileşenler
+- \`native-android/src/main/java/com/garajim/app/GarajimCarAppService.java\`: Android Auto Car App Service, navigation template, navigation lifecycle metadata ve map surface renderer.
+- \`GarajimNativeBridge.syncCarNavigation(...)\`: WebView'den gelen snapshot'ı boyut, sayı ve koordinat sınırlarıyla doğrulayıp uygulama özel SharedPreferences alanına yazar.
+- \`src/js/navigation.js\`: Mevcut navigasyon rotası, güncel manevra, kalan mesafe, ETA ve sınırlı rota noktalarını native katmana gönderir; navigasyon bitince aktif durumu kapatır.
+- \`.github/workflows/build-apk.yml\`: Car App Library 1.7.0 ve Android Auto servis/izin metadata'sı üretilen Capacitor Android projesine eklenir.
+- Harita yüzeyi, yalnızca görüntü alanındaki OpenStreetMap döşemelerini indirir, uygulama önbelleğinde saklar ve atıf gösterir. Ağ yoksa route overlay boş/renksiz harita zemini üzerinde kalır; eski yönlendirme snapshot'ı 90 saniyeyi geçtiğinde aktif navigasyon gibi sunulmaz.
+
+### Bilinen kapsam sınırları
+- Bu prototip **mevcut telefon navigasyonu başladıktan sonra** aktif rotayı Android Auto'ya yansıtır. Android Auto ekranından henüz hedef arama, rota hesaplama veya yeni navigasyon başlatma akışı yoktur.
+- Android Auto yüzeyi ve rota bilgisi gerçek Fiat Egea / DHU üzerinde henüz doğrulanmadı. CI derlemesi, uygulamanın Google Play'de kabul edileceğini veya araçta görüneceğini tek başına kanıtlamaz.
+- Host allowlist release build'de Car App Library'nin örnek güvenilir host listesine dayanır; debug build test için allow-all kullanır.
+- OpenStreetMap tile hizmetinin kullanım koşulları, gerçek trafik yükü ve tile cache davranışı ayrıca gözden geçirilmelidir. Ticari/yoğun kullanım için ayrı bir tile sağlayıcısı gerekebilir.
+
+### Sonraki doğrulama kapıları
+1. GitHub Actions \`npm test\` ve telefon/Wear OS APK derlemesi başarılı olmalı.
+2. Android Auto Desktop Head Unit (DHU) üzerinde uygulama keşfi, route state, NavigationTemplate, map surface, koyu tema ve bağlantı kaybı sınanmalı.
+3. Aktif rota başlatma/durdurma ve WebView → native snapshot akışı gerçek Android telefonda doğrulanmalı.
+4. Son olarak gerçek araç bağlantısı ve Play dağıtım uygunluğu ayrı kontrol edilmeli.
+
+**Durum notu:** Bu, Android Auto için ilk gerçek kod prototipidir; tam özellikli navigasyon ürününün, DHU testinin, gerçek araç testinin veya Google Play onayının tamamlandığı anlamına gelmez.
