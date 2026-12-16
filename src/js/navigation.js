@@ -134,13 +134,61 @@ function nvText(m, name) {
       }));
     } catch (e) {}
   }
+  function nvPushCarNavigation(active, route, at) {
+    try {
+      const N = window.GarajimNative;
+      if (!N || typeof N.syncCarNavigation !== 'function') return;
+      const now = Number(at) || Date.now();
+      if (!active || !route || !nv.dest) {
+        N.syncCarNavigation(JSON.stringify({ active: false, updatedAt: now, routePoints: [] }));
+        return;
+      }
+      const current = nvOrigin();
+      const source = Array.isArray(route.pts) ? route.pts : [];
+      const cap = 600, routePoints = [];
+      for (let i = 0; i < Math.min(cap, source.length); i++) {
+        const index = source.length <= cap ? i : Math.round(i * (source.length - 1) / (cap - 1));
+        const point = source[index];
+        if (point && Number.isFinite(Number(point[0])) && Number.isFinite(Number(point[1]))) {
+          routePoints.push({ lat: Number(point[0]), lng: Number(point[1]) });
+        }
+      }
+      if (current && Number.isFinite(current.lat) && Number.isFinite(current.lng)) {
+        if (!routePoints.length || Math.abs(routePoints[0].lat-current.lat)>0.0001 || Math.abs(routePoints[0].lng-current.lng)>0.0001) {
+          routePoints.unshift({lat:Number(current.lat),lng:Number(current.lng)});
+          if (routePoints.length > cap) routePoints.pop();
+        }
+      }
+      const along = Math.max(0, Number(nv.along) || 0);
+      let stepIndex = route.steps.findIndex(st => (route.cum[Math.min(st.vtx, route.cum.length - 1)] || 0) > along + 8);
+      if (stepIndex < 0) stepIndex = route.steps.length - 1;
+      const step = route.steps[stepIndex] || { text: 'Rotayı takip et', vtx: route.pts.length - 1 };
+      const stepDistanceM = Math.max(0, (route.cum[Math.min(step.vtx, route.cum.length - 1)] || 0) - along);
+      const remainingM = Math.max(0, Number(route.total || route.dist || 0) - along);
+      const etaSec = route.total > 0 ? Math.max(0, Math.round((Number(route.dur) || 0) * remainingM / route.total)) : 0;
+      N.syncCarNavigation(JSON.stringify({
+        active: true,
+        updatedAt: now,
+        destination: String(nv.dest.name || 'Hedef').slice(0, 120),
+        instruction: String(step.text || 'Rotayı takip et').slice(0, 160),
+        stepDistanceM,
+        remainingM,
+        etaSec,
+        currentLat: current && Number.isFinite(current.lat) ? Number(current.lat) : Number(route.pts[0][0]),
+        currentLng: current && Number.isFinite(current.lng) ? Number(current.lng) : Number(route.pts[0][1]),
+        destLat: Number(nv.dest.lat),
+        destLng: Number(nv.dest.lng),
+        routePoints
+      }));
+    } catch (e) {}
+  }
   function nvPersistSession(force) {
     if (!nv.active || !nv.route || !nv.dest) return false;
     const now = Date.now(); if (!force && now - (nv.lastPersistAt || 0) < 5000) return true;
     try {
       const r = nv.route;
       const row = { version: 1, savedAt: now, dest: { name: String(nv.dest.name || 'Hedef').slice(0,120), lat: Number(nv.dest.lat), lng: Number(nv.dest.lng) }, route: { pts: r.pts.map(p => [Number(p[0].toFixed(5)), Number(p[1].toFixed(5))]), steps: r.steps.map(st => ({vtx:st.vtx,text:st.text,rot:st.rot,type:st.type,distance:st.distance||0,duration:st.duration||0})), total:r.total,dur:r.dur,dist:r.dist }, idx: nv.idx, along: nv.along, speak: nv.speak };
-      localStorage.setItem(NV_SESSION_KEY, JSON.stringify(row)); nv.lastPersistAt = now; nvPushWearNavigation(true, r, now); return true;
+      localStorage.setItem(NV_SESSION_KEY, JSON.stringify(row)); nv.lastPersistAt = now; nvPushWearNavigation(true, r, now); nvPushCarNavigation(true, r, now); return true;
     } catch (e) { return false; }
   }
   function nvLoadSession() {
@@ -281,7 +329,7 @@ function nvText(m, name) {
     nvRenderResume();
   }
   function nvStop() {
-    nv.active=false; nv.route=null; nvPushWearNavigation(false, null, Date.now()); nvClearLayers();
+    nv.active=false; nv.route=null; nvPushWearNavigation(false, null, Date.now()); nvPushCarNavigation(false, null, Date.now()); nvClearLayers();
     document.getElementById('navBanner').classList.add('hidden'); rideGhostChipPos();
     const mainBtn=document.getElementById('rideNavPrimaryBtn'); if(mainBtn){mainBtn.classList.remove('text-accent');mainBtn.title='Navigasyon';}
     try { localStorage.removeItem(NV_SESSION_KEY); } catch (e) {}
