@@ -420,6 +420,68 @@ public class GarajimNativeBridge {
         } catch (Exception ignored) { }
     }
 
+    /**
+     * Publishes a bounded navigation snapshot for the Android Auto Car App Service.
+     * The snapshot contains guidance only; the WebView remains the route engine.
+     */
+    @JavascriptInterface
+    public void syncCarNavigation(String json) {
+        final String prefsName = "garajim_car_navigation";
+        final String stateKey = "state_json";
+        try {
+            if (json == null || json.length() > 220_000) return;
+            JSONObject source = new JSONObject(json);
+            JSONObject safe = new JSONObject();
+            boolean active = source.optBoolean("active", false);
+            long updatedAt = source.optLong("updatedAt", 0);
+            if (updatedAt <= 0 || updatedAt > System.currentTimeMillis() + 5000) active = false;
+
+            safe.put("active", active);
+            safe.put("updatedAt", updatedAt);
+            safe.put("destination", source.optString("destination", "Hedef").substring(0,
+                    Math.min(120, source.optString("destination", "Hedef").length())));
+            safe.put("instruction", source.optString("instruction", "Rotayı takip et").substring(0,
+                    Math.min(160, source.optString("instruction", "Rotayı takip et").length())));
+            safe.put("stepDistanceM", boundedCarNumber(source.optDouble("stepDistanceM", 0), 0, 1_000_000));
+            safe.put("remainingM", boundedCarNumber(source.optDouble("remainingM", 0), 0, 20_000_000));
+            safe.put("etaSec", boundedCarNumber(source.optDouble("etaSec", 0), 0, 604800));
+            safe.put("currentLat", boundedCarNumber(source.optDouble("currentLat", 0), -90, 90));
+            safe.put("currentLng", boundedCarNumber(source.optDouble("currentLng", 0), -180, 180));
+            safe.put("destLat", boundedCarNumber(source.optDouble("destLat", 0), -90, 90));
+            safe.put("destLng", boundedCarNumber(source.optDouble("destLng", 0), -180, 180));
+
+            JSONArray routeSource = source.optJSONArray("routePoints");
+            JSONArray routeSafe = new JSONArray();
+            if (routeSource != null) {
+                int count = Math.min(800, routeSource.length());
+                for (int i = 0; i < count; i++) {
+                    JSONObject point = routeSource.optJSONObject(i);
+                    if (point == null) continue;
+                    double lat = point.optDouble("lat", Double.NaN);
+                    double lng = point.optDouble("lng", Double.NaN);
+                    if (!Double.isFinite(lat) || !Double.isFinite(lng)
+                            || Math.abs(lat) > 90 || Math.abs(lng) > 180) continue;
+                    JSONObject cleanPoint = new JSONObject();
+                    cleanPoint.put("lat", lat);
+                    cleanPoint.put("lng", lng);
+                    routeSafe.put(cleanPoint);
+                }
+            }
+            if (active && routeSafe.length() < 2) active = false;
+            safe.put("active", active);
+            safe.put("routePoints", routeSafe);
+            context.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
+                    .edit().putString(stateKey, safe.toString()).apply();
+        } catch (Exception ignored) {
+            // Malformed snapshots are not allowed to crash the phone app or car service.
+        }
+    }
+
+    private static double boundedCarNumber(double value, double min, double max) {
+        if (Double.isNaN(value) || Double.isInfinite(value)) return min;
+        return Math.max(min, Math.min(max, value));
+    }
+
     @JavascriptInterface
     public String getWearStatus() {
         try { return GarajimWearSync.getStatusJson(context); } catch (Exception e) { return "{\"connected\":false}"; }
