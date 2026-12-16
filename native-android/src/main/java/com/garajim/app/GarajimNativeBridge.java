@@ -420,6 +420,13 @@ public class GarajimNativeBridge {
         } catch (Exception ignored) { }
     }
 
+    /** Returns true when the car host asked the active phone route to stop. */
+    @JavascriptInterface
+    public boolean isCarNavigationHostStopped() {
+        return context.getSharedPreferences("garajim_car_navigation", Context.MODE_PRIVATE)
+                .getBoolean("host_stopped", false);
+    }
+
     /**
      * Publishes a bounded navigation snapshot for the Android Auto Car App Service.
      * The snapshot contains guidance only; the WebView remains the route engine.
@@ -470,8 +477,11 @@ public class GarajimNativeBridge {
             if (active && routeSafe.length() < 2) active = false;
             safe.put("active", active);
             safe.put("routePoints", routeSafe);
-            context.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
-                    .edit().putString(stateKey, safe.toString()).apply();
+            android.content.SharedPreferences.Editor editor =
+                    context.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
+                            .edit().putString(stateKey, safe.toString());
+            if (!active) editor.putBoolean("host_stopped", false);
+            editor.apply();
         } catch (Exception ignored) {
             // Malformed snapshots are not allowed to crash the phone app or car service.
         }

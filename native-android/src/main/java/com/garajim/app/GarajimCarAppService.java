@@ -112,6 +112,7 @@ final class GarajimCarNavigationScreen extends Screen {
     GarajimCarNavigationScreen(@NonNull CarContext carContext) {
         super(carContext);
         preferences = carContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        hostStopped = preferences.getBoolean("host_stopped", false);
         navigationManager = carContext.getCarService(NavigationManager.class);
         navigationManager.setNavigationManagerCallback(new NavigationManagerCallback() {
             @Override
@@ -119,6 +120,7 @@ final class GarajimCarNavigationScreen extends Screen {
                 // The host owns this stop request. Do not resume cluster/turn updates
                 // until the phone route itself ends and a new route is started.
                 hostStopped = true;
+                preferences.edit().putBoolean("host_stopped", true).apply();
                 navigationStarted = false;
                 mainHandler.post(GarajimCarNavigationScreen.this::invalidate);
             }
@@ -232,7 +234,10 @@ final class GarajimCarNavigationScreen extends Screen {
                 && System.currentTimeMillis() - state.optLong("updatedAt", 0) <= MAX_STATE_AGE_MS
                 && state.optJSONArray("routePoints") != null
                 && state.optJSONArray("routePoints").length() >= 2;
-        if (!phoneRouteActive) hostStopped = false;
+        if (!phoneRouteActive && hostStopped) {
+            hostStopped = false;
+            preferences.edit().putBoolean("host_stopped", false).apply();
+        }
         boolean active = isActiveAndFresh(state);
         try {
             if (active && !navigationStarted) {

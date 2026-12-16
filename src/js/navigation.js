@@ -183,6 +183,13 @@ function nvText(m, name) {
     } catch (e) {}
   }
   function nvPersistSession(force) {
+    try {
+      const N = window.GarajimNative;
+      if (nv.active && N && typeof N.isCarNavigationHostStopped === 'function' && N.isCarNavigationHostStopped()) {
+        nvStop();
+        return false;
+      }
+    } catch (e) {}
     if (!nv.active || !nv.route || !nv.dest) return false;
     const now = Date.now(); if (!force && now - (nv.lastPersistAt || 0) < 5000) return true;
     try {
