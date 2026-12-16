@@ -31,7 +31,7 @@ These files are retained for historical context; they describe earlier versions 
 - [WearMainActivity-send-fix.patch](./archive/WearMainActivity-send-fix.patch) (historical patch; already included in current sources)
 - [10_ASAMA_RAPORU.md](./archive/10_ASAMA_RAPORU.md)
 - [DUZELTMELER.txt](./archive/DUZELTMELER.txt)
-- [GARAJIM_6_ASAMA_KONTROL_RAPORU.md](./archive/GARAJIM_6_ASAMA_KONTROL_RAPORU.md)
+- [GARAJIM_6_ASAMA_KONTROL_RAPORU.txt](./archive/GARAJIM_6_ASAMA_KONTROL_RAPORU.md)
 - [PROJE-DENETIMI-VE-YOL-HARITASI.md](./archive/PROJE-DENETIMI-VE-YOL-HARITASI.md)
 - [TESLIM-RAPORU-1.3.8.md](./archive/TESLIM-RAPORU-1.3.8.md)
 - [TESLIM-RAPORU-1.3.9-TAM-PROJE.md](./archive/TESLIM-RAPORU-1.3.9-TAM-PROJE.md)
