@@ -24,6 +24,7 @@ check(session.includes('rideFuelStationsInit()') && session.includes('rideFuelSt
 check(mod.includes('fuel:octane_95') && mod.includes('fuel:diesel') && mod.includes('fuel:lpg') && mod.includes('charging_station') && mod.includes('fuel:hydrogen'), 'Benzin, motorin, LPG, şarj ve hidrojen etiketleri eşleştirilir');
 check(mod.includes('rideSaveSettings({ fuelStations: enabled })') && mod.includes('controller.abort()') && mod.includes('layer.clearLayers()'), 'Kapatıldığında tercih saklanır, istek iptal edilir ve istasyon katmanı temizlenir');
 check(mod.includes('RFS_CACHE_TTL') && mod.includes('RFS_MIN_REQUEST_GAP') && mod.includes('rideFuelStationsCacheWrite'), 'İstasyon verisi önbelleğe alınır ve istek sıklığı sınırlandırılır');
+check(mod.includes('lastFetchAt = now') && mod.includes('5 km içinde harita verisinde istasyon bulunamadı'), 'Önbellek tekrar tekrar çizime neden olmaz ve boş sonuç açıklanır');
 check(mod.includes('movedSinceRender >= 250') && mod.includes('lastRenderedAt >= 15000'), 'GPS sık güncellenirken harita işaretçileri her saniye baştan çizilmez');
 check(mod.includes('nvRouteTo({ name: station.name') && mod.includes('textContent = station.name'), 'İstasyon seçimi rota oluşturur; isimler HTML olarak çalıştırılmaz');
 check(mod.includes('Yakıt uyumu doğrulanmadı') && settings.includes('canlı fiyat karşılaştırması sunulmaz'), 'Eksik uyumluluk/fiyat verisi kesin bilgi gibi sunulmaz');
