@@ -30,5 +30,5 @@ check(mod.includes('nvRouteTo({ name: station.name') && mod.includes('textConten
 check(mod.includes('Yakıt uyumu doğrulanmadı') && settings.includes('canlı fiyat karşılaştırması sunulmaz'), 'Eksik uyumluluk/fiyat verisi kesin bilgi gibi sunulmaz');
 try { new vm.Script(mod, { filename: 'src/js/ride-fuel-stations.js' }); check(true, 'Yeni istasyon modülü JavaScript sözdizimi geçerlidir'); }
 catch (error) { check(false, 'Yeni istasyon modülü JavaScript sözdizimi geçerlidir: ' + error.message); }
-check(changelog.includes('Açık Dünya yakıt istasyonları ve öneriler'), 'Değişiklik günlüğü güncellenir');
+check(changelog.includes('Açık Dünya yakıt istasyonları') && changelog.includes('Android Auto'), 'Birleşik değişiklik günlüğü Android Auto ve yakıt istasyonu özelliklerini kapsar');
 process.exit(fails ? 1 : 0);
