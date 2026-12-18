@@ -351,8 +351,11 @@ function rideFuelStationsRender() {
     routeButton.textContent = 'Buraya rota oluştur';
     L.DomEvent.disableClickPropagation(popup);
     L.DomEvent.on(routeButton, 'click', function () {
-      if (typeof nvRouteTo === 'function') nvRouteTo({ name: station.name, lat: station.lat, lng: station.lng });
-      else if (typeof openExternal === 'function') openExternal('https://www.google.com/maps/dir/?api=1&destination=' + station.lat + ',' + station.lng + '&travelmode=driving');
+      if (typeof nvRouteTo === 'function') {
+        nvRouteTo({ name: station.name, lat: station.lat, lng: station.lng });
+      } else if (typeof toast === 'function') {
+        toast('Dahili navigasyon şu anda kullanılamıyor; Açık Dünya ekranını yeniden açıp tekrar dene.');
+      }
     });
     marker.bindPopup(popup, { maxWidth: 260 });
     marker.addTo(layer);
