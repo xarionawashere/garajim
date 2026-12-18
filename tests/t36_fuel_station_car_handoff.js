@@ -34,6 +34,9 @@ check(carApp.includes('isActiveAndFresh(state)') &&
   carApp.includes('state.optJSONArray("routePoints")') &&
   carApp.includes('MAX_STATE_AGE_MS'),
   'Android Auto eski veya geçersiz rota verisini aktif yönlendirme olarak göstermez');
+check(carApp.includes('routeState.optString("destination", "").trim()') &&
+  carApp.includes('canvas.drawText(label, left + 12f, top + 23f, labelPaint)'),
+  'Seçilen hedef adı Android Auto harita yüzeyinde görünür');
 try {
   new vm.Script(stations, { filename: 'src/js/ride-fuel-stations.js' });
   check(true, 'Yakıt istasyonu modülü JavaScript sözdizimi geçerlidir');
