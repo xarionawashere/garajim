@@ -64,6 +64,10 @@
       <div class="flex items-center justify-between"><span>Gece / yağmur HUD</span>
         <button id="rideNightToggle" onclick="rideToggleNight()" class="seg">Kapalı</button>
       </div>
+      <div class="flex items-center justify-between gap-3"><span>Yakın yakıt istasyonları</span>
+        <button type="button" id="rideFuelStationsSettingsToggle" onclick="rideFuelStationsToggle()" class="seg" aria-pressed="false">Açık</button>
+      </div>
+      <p class="text-[11px] text-slate-500 leading-relaxed">Açıkken yaklaşık GPS konumun ve 5 km arama alanı, istasyonları bulmak için OpenStreetMap Overpass servisine gönderilir. Kapalıyken yeni istasyon isteği ve harita işaretçileri durur. Yakıt etiketleri eksik olabilir; canlı fiyat karşılaştırması sunulmaz.</p>
       <div class="flex items-center justify-between gap-2"><span>Hız limiti uyarısı</span>
         <div class="flex items-center gap-1">
           <input id="rideSpeedLimit" type="number" min="0" max="250" placeholder="kapalı" class="w-16 rounded-xl px-2 py-1.5 text-sm border border-white/10 bg-white/5 text-center" onchange="rideSetSpeedLimit(this.value)">
