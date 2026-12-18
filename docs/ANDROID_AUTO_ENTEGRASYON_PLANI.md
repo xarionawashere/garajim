@@ -187,7 +187,7 @@ Bir sonraki kod PR'ına geçmeden önce:
 
 - Açık Dünya haritasındaki istasyon işaretçisi, istasyon adını ve koordinatlarını mevcut telefon navigasyonunun `nvRouteTo({ name, lat, lng })` girişine verir. Harita işaretçisi harici Google Haritalar bağlantısı açmaz.
 - Telefon rotayı hesapladıktan sonra kullanıcı `Navigasyonu başlat` eylemini onaylar. `nvStart` → `nvPersistSession` → `nvPushCarNavigation` akışı hedef adını, koordinatları, manevra özetini ve sınırlı rota noktalarını native köprüye aktarır.
-- Native `GarajimNativeBridge.syncCarNavigation` alanları ve koordinatları doğrular; `GarajimCarAppService` yalnızca güncel ve aktif telefon rotasını Android Auto navigasyon şablonuna yansıtır. Android Auto tarafında ikinci bir rota motoru veya ikinci veri kaynağı oluşturulmaz.
+- Native `GarajimNativeBridge.syncCarNavigation` alanları ve koordinatları doğrular; `GarajimCarAppService` yalnızca güncel ve aktif telefon rotasını Android Auto navigasyon şablonuna yansıtır; harita yüzeyinde hedef adı da gösterilir. Android Auto tarafında ikinci bir rota motoru veya ikinci veri kaynağı oluşturulmaz.
 - İstasyon arama ve seçimi telefonda yapılır. Android Auto ekranında bağımsız istasyon listesi gösterme veya araç ekranından yeni rota oluşturma bu PR'ın kapsamına dahil değildir; bunun için ayrı POI/kategori uygunluğu ve sürüşte etkileşim tasarımı doğrulaması gerekir.
 - `tests/t36_fuel_station_car_handoff.js` bu bağlantının script sırası, dahili rota hedefi, telefon navigasyonundan native snapshot'a aktarım ve eski/bozuk rota durumlarının reddi için regresyon kontrollerini kapsar.
 
