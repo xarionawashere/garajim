@@ -161,7 +161,7 @@ function rideFuelStationsRenderUI() {
     settingsButton.setAttribute('aria-pressed', enabled ? 'true' : 'false');
   }
   const summary = document.getElementById('rideFuelStationsSummary');
-  if (summary && (!enabled || !rideFuelStationsState.records.length || !ride.last)) summary.classList.add('hidden');
+  if (summary && (!enabled || !ride.last || (!rideFuelStationsState.records.length && !rideFuelStationsState.lastFetchAt))) summary.classList.add('hidden');
 }
 function rideFuelStationsToggle() {
   const enabled = !rideFuelStationsEnabled();
@@ -227,9 +227,9 @@ async function rideFuelStationsFetch(point, force) {
   const cached = rideFuelStationsCacheFind(point);
   if (cached && !force) {
     rideFuelStationsState.records = cached.stations;
-    rideFuelStationsState.lastFetchAt = Number(cached.at);
-    rideFuelStationsState.lastLat = Number(cached.lat);
-    rideFuelStationsState.lastLng = Number(cached.lng);
+    rideFuelStationsState.lastFetchAt = now;
+    rideFuelStationsState.lastLat = Number(point.lat);
+    rideFuelStationsState.lastLng = Number(point.lng);
     rideFuelStationsRender();
     if (now - Number(cached.at) < RFS_CACHE_TTL) return;
   }
@@ -307,7 +307,17 @@ function rideFuelStationsRender() {
     rideFuelStationsState.lastRenderedLng = null;
     rideFuelStationsState.lastRenderedAt = 0;
   }
-  if (!point || !rideFuelStationsState.records.length) { rideFuelStationsRenderUI(); return; }
+  if (!point) { rideFuelStationsRenderUI(); return; }
+  if (!rideFuelStationsState.records.length) {
+    const emptySummary = document.getElementById('rideFuelStationsSummary');
+    const emptyText = document.getElementById('rideFuelStationsSummaryText');
+    if (emptySummary && emptyText && rideFuelStationsState.lastFetchAt) {
+      emptyText.textContent = '5 km içinde harita verisinde istasyon bulunamadı';
+      emptySummary.classList.remove('hidden');
+    }
+    rideFuelStationsRenderUI();
+    return;
+  }
   const list = rideFuelStationsSort(point).slice(0, 45);
   const hasFuelType = !!rideFuelStationsVehicleFuel();
   const recommendation = list.find(x => x.fuelStatus === 'yes') || list.find(x => x.fuelStatus === 'unknown') || list[0] || null;
