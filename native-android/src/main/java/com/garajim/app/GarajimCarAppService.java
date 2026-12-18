@@ -477,6 +477,31 @@ final class GarajimCarMapRenderer implements androidx.car.app.SurfaceCallback {
             canvas.drawCircle(x, y, 11f, marker);
             marker.setColor(Color.rgb(211, 48, 48));
             canvas.drawCircle(x, y, 7f, marker);
+
+            // Keep the selected destination identifiable on the car's map surface.
+            String destinationName = routeState.optString("destination", "").trim();
+            if (!destinationName.isEmpty() && x >= 0 && x <= width && y >= 0 && y <= height) {
+                Paint labelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                labelPaint.setTextSize(22f);
+                labelPaint.setColor(Color.WHITE);
+                float maxLabelWidth = Math.max(80f, Math.min(320f, width - 24f));
+                String label = destinationName;
+                while (label.length() > 1 && labelPaint.measureText(label) > maxLabelWidth - 24f) {
+                    label = label.substring(0, label.length() - 2) + "…";
+                }
+                float boxWidth = Math.min(maxLabelWidth, labelPaint.measureText(label) + 24f);
+                float left = x + 15f;
+                if (left + boxWidth > width - 8f) left = x - boxWidth - 15f;
+                left = Math.max(8f, Math.min(left, Math.max(8f, width - boxWidth - 8f)));
+                float top = y - 52f;
+                if (top < 8f) top = y + 18f;
+                top = Math.max(8f, Math.min(top, Math.max(8f, height - 42f)));
+                RectF labelBox = new RectF(left, top, left + boxWidth, top + 34f);
+                Paint labelBackground = new Paint(Paint.ANTI_ALIAS_FLAG);
+                labelBackground.setColor(Color.argb(225, 15, 23, 42));
+                canvas.drawRoundRect(labelBox, 8f, 8f, labelBackground);
+                canvas.drawText(label, left + 12f, top + 23f, labelPaint);
+            }
         }
         drawAttribution(canvas, width, height, dark);
     }
