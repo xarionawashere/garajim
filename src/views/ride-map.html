@@ -8,6 +8,7 @@
       <span id="rideWeatherTxt">Hava…</span>
     </div>
   </div>
+  <button id="rideFuelStationsSummary" type="button" onclick="rideFuelStationsFocusRecommendation()" class="hidden absolute left-3 z-[520] pointer-events-auto rounded-xl bg-black/75 border border-emerald-400/30 backdrop-blur-xl px-3 py-2 text-left text-[11px] text-white shadow-lg max-w-[min(18rem,calc(100vw-1.5rem))]" style="top:calc(7.2rem + env(safe-area-inset-top))" aria-live="polite"><span class="text-emerald-300 mr-1">⛽</span><span id="rideFuelStationsSummaryText">Yakın istasyonlar aranıyor…</span></button>
   <div id="rideMapAttribution" class="absolute left-2 z-[510] pointer-events-auto rounded-lg bg-black/55 px-2 py-1 text-[9px] leading-tight text-slate-200 backdrop-blur-sm" style="bottom:190px">
     <a id="rideMapAttributionLink" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
   </div>
@@ -80,6 +81,7 @@
     <div id="rideMapPrimaryControls" class="flex flex-col items-end gap-2 ml-auto pointer-events-auto">
       <button type="button" onclick="rideRecenter()" class="w-11 h-11 rounded-full bg-black/75 border border-white/10 text-white backdrop-blur-xl shadow-lg" title="Konumuma dön" aria-label="Konumuma dön"><i class="fa-solid fa-location-crosshairs"></i></button>
       <button type="button" id="rideNavPrimaryBtn" onclick="nvOpen()" class="w-11 h-11 rounded-full bg-black/80 border border-white/10 text-white backdrop-blur-xl shadow-lg" title="Navigasyon" aria-label="Navigasyon"><i class="fa-solid fa-diamond-turn-right"></i></button>
+      <button type="button" id="rideFuelStationsBtn" onclick="rideFuelStationsToggle()" class="w-11 h-11 rounded-full bg-black/75 border border-white/10 text-white backdrop-blur-xl shadow-lg" title="Yakıt istasyonlarını kapat/aç" aria-label="Yakıt istasyonlarını göster" aria-pressed="false"><i class="fa-solid fa-gas-pump"></i></button>
     </div>
     </div>
     <div class="rounded-2xl border border-white/10 bg-black/75 backdrop-blur-xl overflow-hidden pointer-events-auto">
