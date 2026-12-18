@@ -2,7 +2,7 @@
 
 - Durum: İlk Android Auto navigasyon prototipi eklendi; CI ve DHU doğrulaması bekleniyor. Google Play yayını veya gerçek araç testi tamamlanmış sayılmaz.
 - Tarih: 2026-12-16
-- Çalışma dalı: `docs/android-auto-integration-plan`
+- Çalışma dalı: `feature/open-world-android-auto-fuel-stations`
 - Amaç: Android Auto için gerçekçi bir teknik yol seçmek; mevcut telefon ve Wear OS özelliklerini korumak.
 
 ## 1. Yönetici özeti
@@ -181,5 +181,14 @@ Bir sonraki kod PR'ına geçmeden önce:
 2. Android Auto Desktop Head Unit (DHU) üzerinde uygulama keşfi, route state, NavigationTemplate, map surface, koyu tema ve bağlantı kaybı sınanmalı.
 3. Aktif rota başlatma/durdurma ve WebView → native snapshot akışı gerçek Android telefonda doğrulanmalı.
 4. Son olarak gerçek araç bağlantısı ve Play dağıtım uygunluğu ayrı kontrol edilmeli.
+
+
+### Yakıt istasyonundan Android Auto'ya rota devri
+
+- Açık Dünya haritasındaki istasyon işaretçisi, istasyon adını ve koordinatlarını mevcut telefon navigasyonunun `nvRouteTo({ name, lat, lng })` girişine verir. Harita işaretçisi harici Google Haritalar bağlantısı açmaz.
+- Telefon rotayı hesapladıktan sonra kullanıcı `Navigasyonu başlat` eylemini onaylar. `nvStart` → `nvPersistSession` → `nvPushCarNavigation` akışı hedef adını, koordinatları, manevra özetini ve sınırlı rota noktalarını native köprüye aktarır.
+- Native `GarajimNativeBridge.syncCarNavigation` alanları ve koordinatları doğrular; `GarajimCarAppService` yalnızca güncel ve aktif telefon rotasını Android Auto navigasyon şablonuna yansıtır. Android Auto tarafında ikinci bir rota motoru veya ikinci veri kaynağı oluşturulmaz.
+- İstasyon arama ve seçimi telefonda yapılır. Android Auto ekranında bağımsız istasyon listesi gösterme veya araç ekranından yeni rota oluşturma bu PR'ın kapsamına dahil değildir; bunun için ayrı POI/kategori uygunluğu ve sürüşte etkileşim tasarımı doğrulaması gerekir.
+- `tests/t36_fuel_station_car_handoff.js` bu bağlantının script sırası, dahili rota hedefi, telefon navigasyonundan native snapshot'a aktarım ve eski/bozuk rota durumlarının reddi için regresyon kontrollerini kapsar.
 
 **Durum notu:** Bu, Android Auto için ilk gerçek kod prototipidir; tam özellikli navigasyon ürününün, DHU testinin, gerçek araç testinin veya Google Play onayının tamamlandığı anlamına gelmez.
