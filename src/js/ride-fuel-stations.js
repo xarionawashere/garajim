@@ -10,7 +10,8 @@ const RFS_OVERPASS_URL = 'https://overpass.private.coffee/api/interpreter';
 const rideFuelStationsState = {
   layer: null, records: [], markers: [], recommendation: null, markerById: {},
   controller: null, requestToken: 0, lastRequestAt: 0, lastFetchAt: 0,
-  lastLat: null, lastLng: null, cooldownUntil: 0, initialized: false
+  lastLat: null, lastLng: null, cooldownUntil: 0, initialized: false,
+  lastRenderedLat: null, lastRenderedLng: null, lastRenderedAt: 0
 };
 function rideFuelStationsEnabled() {
   try { return rideSettings().fuelStations !== false; } catch (e) { return true; }
@@ -177,16 +178,23 @@ function rideFuelStationsToggle() {
     rideFuelStationsState.markers = [];
     rideFuelStationsState.markerById = {};
     rideFuelStationsState.recommendation = null;
+    rideFuelStationsState.lastRenderedLat = null;
+    rideFuelStationsState.lastRenderedLng = null;
+    rideFuelStationsState.lastRenderedAt = 0;
     const summary = document.getElementById('rideFuelStationsSummary');
     if (summary) summary.classList.add('hidden');
   } else if (ride.map) {
     rideFuelStationsEnsureLayer();
+    rideFuelStationsState.lastRenderedLat = null;
+    rideFuelStationsState.lastRenderedLng = null;
+    rideFuelStationsState.lastRenderedAt = 0;
     if (ride.last) rideFuelStationsOnGps(ride.last);
   }
   rideFuelStationsRenderUI();
   try { toast(enabled ? 'Yakın yakıt istasyonları açıldı' : 'Yakın yakıt istasyonları kapatıldı'); } catch (e) {}
 }
 function rideFuelStationsVehicleChanged() {
+  rideFuelStationsState.lastRenderedAt = 0;
   rideFuelStationsRender();
   if (ride.last && rideFuelStationsEnabled()) rideFuelStationsOnGps(ride.last);
 }
@@ -195,6 +203,7 @@ function rideFuelStationsInit() {
   rideFuelStationsEnsureStyles();
   rideFuelStationsEnsureLayer();
   rideFuelStationsState.initialized = true;
+  rideFuelStationsState.lastRenderedAt = 0;
   rideFuelStationsRenderUI();
   if (rideFuelStationsEnabled() && ride.last) rideFuelStationsOnGps(ride.last);
 }
@@ -203,7 +212,8 @@ function rideFuelStationsOnGps(point) {
   rideFuelStationsRenderUI();
   if (!rideFuelStationsEnabled() || !ride.map || (typeof rideVisible === 'function' && !rideVisible())) return;
   rideFuelStationsEnsureLayer();
-  rideFuelStationsRender();
+  const movedSinceRender = rideFuelStationsState.lastRenderedLat == null ? Infinity : rideFuelStationsPointDistance(point, { lat: rideFuelStationsState.lastRenderedLat, lng: rideFuelStationsState.lastRenderedLng });
+  if (rideFuelStationsState.records.length && (movedSinceRender >= 250 || Date.now() - rideFuelStationsState.lastRenderedAt >= 15000)) rideFuelStationsRender();
   rideFuelStationsFetch(point, false);
 }
 async function rideFuelStationsFetch(point, force) {
@@ -288,6 +298,15 @@ function rideFuelStationsRender() {
   rideFuelStationsState.markerById = {};
   rideFuelStationsState.recommendation = null;
   const point = ride.last;
+  if (point) {
+    rideFuelStationsState.lastRenderedLat = Number(point.lat);
+    rideFuelStationsState.lastRenderedLng = Number(point.lng);
+    rideFuelStationsState.lastRenderedAt = Date.now();
+  } else {
+    rideFuelStationsState.lastRenderedLat = null;
+    rideFuelStationsState.lastRenderedLng = null;
+    rideFuelStationsState.lastRenderedAt = 0;
+  }
   if (!point || !rideFuelStationsState.records.length) { rideFuelStationsRenderUI(); return; }
   const list = rideFuelStationsSort(point).slice(0, 45);
   const hasFuelType = !!rideFuelStationsVehicleFuel();
