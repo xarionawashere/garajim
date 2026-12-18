@@ -1,3 +1,8 @@
+## Unreleased — Açık Dünya yakıt istasyonları ve öneriler
+- Açık Dünya haritasında yakındaki yakıt istasyonları ve elektrikli araçlar için şarj noktaları gösterilir; araç profilinde ayrı yakıt türü seçimiyle uyumluluk ve yakınlık önceliğine göre öneri sunulur.
+- Harita düğmesi ve Açık Dünya ayarlarından özellik isteğe bağlı kapatılıp açılabilir; kapalıyken istekler iptal edilir ve istasyon katmanı temizlenir.
+- OpenStreetMap verisi önbelleğe alınır ve istekler sınırlandırılır; eksik yakıt etiketleri kesin uyumluluk gibi sunulmaz, canlı yakıt fiyatı iddiası yapılmaz.
+
 ## Unreleased — Veri güvenliği ve Wear OS sağlamlaştırması
 - Yedek içe aktarmada dosya boyutu ve koleksiyon sınırları doğrulanır; aşırı büyük veya bozuk dosyalar yerel veriye dokunmadan reddedilir.
 - Dosya okuma hatası/iptali için anlaşılır geri bildirim ve aynı dosyayı yeniden seçme desteği eklendi.
