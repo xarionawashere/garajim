@@ -56,6 +56,9 @@ jobs:
               implementation 'androidx.biometric:biometric:1.1.0'
               implementation 'com.google.android.gms:play-services-auth:21.2.0'
               implementation 'androidx.work:work-runtime:2.9.1'
+              implementation 'androidx.car.app:app:1.7.0'
+              implementation 'androidx.car.app:app-projected:1.7.0'
+              implementation 'com.google.guava:guava:33.4.8-android'
           }
           GRADLE
 
@@ -95,7 +98,10 @@ jobs:
             'android.permission.ACCESS_COARSE_LOCATION', 'android.permission.POST_NOTIFICATIONS',
             'android.permission.RECEIVE_BOOT_COMPLETED', 'android.permission.ACCESS_BACKGROUND_LOCATION',
             'android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGROUND_SERVICE_LOCATION',
-            'android.permission.REQUEST_INSTALL_PACKAGES'
+            'android.permission.REQUEST_INSTALL_PACKAGES',
+            'android.permission.INTERNET',
+            'androidx.car.app.NAVIGATION_TEMPLATES',
+            'androidx.car.app.ACCESS_SURFACE'
           ]
           existing = {x.get(A+'name') for x in root.findall('uses-permission')}
           for perm in perms:
@@ -152,6 +158,29 @@ jobs:
           if q is None: q = ET.SubElement(root, 'queries')
           if not [x for x in q.findall('package') if x.get(A+'name') == 'com.spotify.music']:
             ET.SubElement(q, 'package', {A+'name': 'com.spotify.music'})
+          # Android Auto projected navigation service. This is deliberately
+          # separate from Capacitor MainActivity and does not replace its launcher.
+          car_service_name = 'com.garajim.app.GarajimCarAppService'
+          car_services = {s.get(A+'name'): s for s in app.findall('service')}
+          car_service = car_services.get(car_service_name)
+          if car_service is None:
+            car_service = ET.SubElement(app, 'service', {
+              A+'name': car_service_name,
+              A+'exported': 'true'
+            })
+          for old_filter in list(car_service.findall('intent-filter')):
+            car_service.remove(old_filter)
+          car_filter = ET.SubElement(car_service, 'intent-filter')
+          ET.SubElement(car_filter, 'action', {A+'name': 'androidx.car.app.CarAppService'})
+          ET.SubElement(car_filter, 'category', {A+'name': 'androidx.car.app.category.NAVIGATION'})
+          for old_meta in list(car_service.findall('meta-data')):
+            if old_meta.get(A+'name') == 'androidx.car.app.minCarApiLevel':
+              car_service.remove(old_meta)
+          ET.SubElement(car_service, 'meta-data', {
+            A+'name': 'androidx.car.app.minCarApiLevel',
+            A+'value': '1'
+          })
+
           # Replace the phone activity's launcher filter with selectable icon aliases.
           main_activity = next((a for a in app.findall('activity') if (a.get(A+'name') or '').endswith('MainActivity')), None)
           if main_activity is None:

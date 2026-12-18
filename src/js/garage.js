@@ -552,7 +552,7 @@ function setFilter(f) {
     if (!v) return;
     document.getElementById('formTitle').textContent = 'Aracı Düzenle';
     document.getElementById('editId').value = v.id;
-    ['plate','brand','model','year','km','color','fuel','type','muayene','trafikSigorta','kasko','lastService','nextServiceKm','kisLastigi','yazLastigi','dortMevsim','notes'].forEach(k => {
+    ['plate','brand','model','year','km','color','fuel','fuelType','type','muayene','trafikSigorta','kasko','lastService','nextServiceKm','kisLastigi','yazLastigi','dortMevsim','notes'].forEach(k => {
       const el = document.getElementById(k);
       if (el) el.value = v[k] || '';
     });
@@ -619,6 +619,7 @@ function setFilter(f) {
       km: document.getElementById('km').value,
       color: document.getElementById('color').value.trim(),
       fuel: document.getElementById('fuel').value,
+      fuelType: document.getElementById('fuelType').value,
       type: document.getElementById('type').value,
       muayene: document.getElementById('muayene').value,
       trafikSigorta: document.getElementById('trafikSigorta').value,
