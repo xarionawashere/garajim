@@ -73,6 +73,7 @@ function computeTCO(v) {
     else localStorage.removeItem('garaj_ride_vehicle');
     try { const N = window.GarajimNative; if (N && N.setRideVehicle && id) N.setRideVehicle(String(id)); } catch (e) {}
     try { rideWearPush(); } catch (e) {}
+    try { rideFuelStationsVehicleChanged(); } catch (e) {}
   }
   function openVehicleRidePreview(vehicleId, idx) {
     let r = null;
@@ -320,6 +321,7 @@ function computeTCO(v) {
     setTimeout(() => { try { ride.map.invalidateSize(); rideUpdateMapAttribution(); } catch (e) {} }, 180);
     parkRenderMarker();
     ridePinsRender();
+    try { rideFuelStationsInit(); } catch (e) {}
     rideRequestPermission();
     rideTryRecover();
     musInit();
@@ -556,6 +558,7 @@ function computeTCO(v) {
       if (Math.floor(ride.elapsed) % 45 === 0) rideCheckGoldenHour();
     }
     ride.last = cur;
+    try { rideFuelStationsOnGps(cur); } catch (e) {}
     ride.lastSpeedKmh = kmh;
     rideRender(kmh);
     ridePersistDraft();
@@ -1585,6 +1588,7 @@ function computeTCO(v) {
     if (lu) lu.textContent = (s.unit === 'mph') ? 'mph' : 'km/sa';
     const wg = document.getElementById('rideWeekGoal');
     if (wg) wg.value = s.weekGoal > 0 ? s.weekGoal : '';
+    try { rideFuelStationsRenderUI(); } catch (e) {}
     document.getElementById('rideSettingsModal').classList.remove('hidden');
   }
   function rideSetSpeedLimit(v) {

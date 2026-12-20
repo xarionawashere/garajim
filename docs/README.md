@@ -4,6 +4,7 @@ The repository root keeps the project overview and current release history. Supp
 
 ## Guides
 
+- [ANDROID_AUTO_ENTEGRASYON_PLANI.md](./ANDROID_AUTO_ENTEGRASYON_PLANI.md) — Android Auto için ilk mimari kararlar, kategori uygunluğu ve test yol haritası.
 - [GOOGLE_DRIVE_YEDEKLEME.md](./GOOGLE_DRIVE_YEDEKLEME.md) — Drive bağlantısı, eşitleme, otomatik yedekler ve OAuth kurulumu.
 
 - [ARKA-PLAN-SURUS-KURULUM.md](./guides/ARKA-PLAN-SURUS-KURULUM.md)
