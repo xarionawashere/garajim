@@ -51,13 +51,13 @@
     // checkpoint. Only later calendar days are considered, preventing double counting
     // when a fuel log and ride share the same date but their exact times are unknown.
     let gpsAfterCheckpoint = 0, gpsRideCount = 0, gpsIncomplete = false;
+    const checkpointDate = String(lastLog.date || '').slice(0, 10);
+    const checkpointAt = lastLog.recordedAt ? Date.parse(lastLog.recordedAt) : NaN;
     try {
       const rides = typeof getVehicleRides === 'function' ? getVehicleRides(v.id) : [];
       (Array.isArray(rides) ? rides : []).forEach(r => {
         if (!r || (r.vehicleId != null && String(r.vehicleId) !== String(v.id))) return;
         const rideDate = String(r.date || '').slice(0, 10);
-        const checkpointDate = String(lastLog.date || '').slice(0, 10);
-        const checkpointAt = lastLog.recordedAt ? Date.parse(lastLog.recordedAt) : NaN;
         const rideAt = Date.parse(r.date || '');
         const distM = fuelEstimateNumber(r.dist);
         const isAfterCheckpoint = Number.isFinite(checkpointAt) && Number.isFinite(rideAt)
