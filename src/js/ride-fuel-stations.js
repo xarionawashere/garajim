@@ -386,10 +386,19 @@ function rideFuelStationsRender() {
   const summaryText = document.getElementById('rideFuelStationsSummaryText');
   if (summary && summaryText && list.length) {
     let message;
-    if (!hasFuelType) message = 'Yakında ' + list.length + ' istasyon · öneri için araçta yakıt türünü seç';
-    else if (recommendation && recommendation.fuelStatus === 'yes') message = 'Öneri: ' + recommendation.name + ' · ' + rideFuelStationsFormatDistance(recommendation.distance);
-    else if (recommendation && recommendation.fuelStatus === 'unknown') message = 'Yakın seçenek: ' + recommendation.name + ' · yakıt etiketi doğrulanmamış';
-    else message = 'Yakın istasyonlar var · seçilen yakıt etiketi eşleşmiyor';
+    let estimate = null;
+    try {
+      const id = ride.vehicleId || localStorage.getItem('garaj_ride_vehicle') || currentId || '';
+      const vehicle = vehicles.find(v => String(v.id) === String(id));
+      if (vehicle && typeof fuelEstimate === 'function') estimate = fuelEstimate(vehicle);
+    } catch (e) {}
+    const fuelPrefix = estimate && estimate.status === 'estimated'
+      ? (estimate.percent <= 15 ? 'Yakıt çok az · tahmini %' : estimate.percent <= 35 ? 'Yakıt azalıyor · tahmini %' : 'Tahmini yakıt %')
+        + Math.round(estimate.percent) + ' · ' : '';
+    if (!hasFuelType) message = fuelPrefix + 'Yakında ' + list.length + ' istasyon · öneri için araçta yakıt türünü seç';
+    else if (recommendation && recommendation.fuelStatus === 'yes') message = fuelPrefix + 'Öneri: ' + recommendation.name + ' · ' + rideFuelStationsFormatDistance(recommendation.distance);
+    else if (recommendation && recommendation.fuelStatus === 'unknown') message = fuelPrefix + 'Yakın seçenek: ' + recommendation.name + ' · yakıt etiketi doğrulanmamış';
+    else message = fuelPrefix + 'Yakın istasyonlar var · seçilen yakıt etiketi eşleşmiyor';
     summaryText.textContent = message;
     summary.classList.remove('hidden');
   } else if (summary) summary.classList.add('hidden');
