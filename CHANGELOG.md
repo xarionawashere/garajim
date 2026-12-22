@@ -1,3 +1,7 @@
+## Unreleased — Yakıt istasyonu bildirimi görünürlüğü
+- Yakındaki istasyon özeti haritanın sağ üstüne taşındı.
+- GPS alındığında arama durumu görünür; internet veya veri kaynağı hatalarında sessizce kaybolmak yerine açıklayıcı durum mesajı gösterilir.
+
 ## Unreleased — Android Auto ve Açık Dünya yakıt istasyonları
 - Açık Dünya haritasında yakındaki yakıt istasyonları ve elektrikli araçlar için şarj noktaları gösterilir; araç profilinde ayrı yakıt türü seçimiyle uyumluluk ve yakınlık önceliğine göre öneri sunulur.
 - İstasyondan rota başlatma, uygulamanın dahili navigasyonunu kullanır; telefonda rota seçilip navigasyon başlatıldığında mevcut Android Auto köprüsüne aktarılır. Android Auto ekranında bağımsız istasyon arama/rota başlatma bu prototipin kapsamı dışındadır.
