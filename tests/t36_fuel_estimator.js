@@ -10,9 +10,9 @@ const logs = [
  { date:'2026-01-10', km:'1300', liters:'9', full:true },
  { date:'2026-01-15', km:'1400', liters:'2', full:false }
 ];
-function run(v, rides) {
+function run(v, rides, activeRide) {
  const ctx = { console, Date, Math, Number, String, Array, Object, JSON, window:{}, vehicles:[v],
-   fuelStats:()=>({avg:3,n:2}), getVehicleRides:()=>rides || [], ride:{running:false,dist:0,vehicleId:v.id},
+   fuelStats:()=>({avg:3,n:2}), getVehicleRides:()=>rides || [], ride:activeRide || {running:false,dist:0,vehicleId:v.id},
    localStorage:{getItem:()=>null,setItem:()=>{}}, document:{getElementById:()=>null} };
  vm.createContext(ctx); vm.runInContext(source, ctx);
  return { ctx, result:ctx.fuelEstimate(v) };
@@ -32,6 +32,9 @@ const rides=[{vehicleId:'v1',date:'2026-01-16',dist:50000,gap:false,incompleteGp
 const gps=run({...base,km:'1450'},rides).result;
 check(gps.distanceKm===150 && gps.gpsRideCount===1,'Son yakıt kaydından sonraki GPS sürüşü hesaba katılır');
 check(gps.distanceKm!==200,'GPS mesafesi kilometre sayacına zaten yansımışsa iki kez eklenmez');
+const timestampedLogs=logs.map((f,i)=>i===2?{...f,recordedAt:'2026-01-15T12:00:00.000Z'}:f);
+const live=run({...base,km:'1400',fuelLogs:timestampedLogs},[],{running:true,paused:false,vehicleId:'v1',startedAt:'2026-01-15T13:00:00.000Z',dist:50000,gap:false}).result;
+check(live.distanceKm===150,'Yakıt kaydından sonra başlayan canlı GPS sürüşü tahmine eklenir');
 const bad=run({...base,km:'900'},[]).result;
 check(bad.status==='estimated' && bad.distanceKm>=0,'Kilometre tutarsızlığında negatif mesafe üretilmez');
 check(typeof x.ctx.fuelEstimateMarkup==='function' && x.ctx.fuelEstimateMarkup(base).includes('Tahmini depo doluluğu'),'Araç kartı için tahmin arayüzü üretilir');
