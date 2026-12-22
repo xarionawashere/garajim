@@ -20,6 +20,8 @@ check(index.indexOf('src/js/navigation.js') < index.indexOf('src/js/ride-fuel-st
 check(vehicleForm.includes('id="fuelType"') && vehicleForm.includes('value="Motorin"') && vehicleForm.includes('value="LPG"') && vehicleForm.includes('value="Elektrik"'), 'Araç formunda ayrı yakıt türü seçenekleri bulunur');
 check(garage.includes("fuelType: document.getElementById('fuelType').value") && garage.includes("'fuel','fuelType','type'"), 'Yakıt türü araç kaydına yazılır ve düzenleme formuna geri yüklenir');
 check(map.includes('rideFuelStationsBtn') && map.includes('rideFuelStationsSummary') && settings.includes('rideFuelStationsSettingsToggle'), 'Harita ve Açık Dünya ayarları aç/kapat kontrollerini içerir');
+check(map.includes('absolute right-3') && map.includes('rideFuelStationsSummaryText'), 'Yakındaki istasyon bildirimi haritanın sağ üstünde görünür');
+check(mod.includes('Yakındaki benzinlikler aranıyor') && mod.includes('tekrar denenecek') && mod.includes('internet bağlantısı gerekli'), 'İstasyon arama, bağlantı hatası ve yeniden deneme durumu kullanıcıya gösterilir');
 check(session.includes('rideFuelStationsInit()') && session.includes('rideFuelStationsOnGps(cur)') && session.includes('rideFuelStationsVehicleChanged()'), 'GPS güncellemesi ve araç değişimi istasyon önerisini yeniler');
 check(mod.includes('fuel:octane_95') && mod.includes('fuel:diesel') && mod.includes('fuel:lpg') && mod.includes('charging_station') && mod.includes('fuel:hydrogen'), 'Benzin, motorin, LPG, şarj ve hidrojen etiketleri eşleştirilir');
 check(mod.includes('rideSaveSettings({ fuelStations: enabled })') && mod.includes('controller.abort()') && mod.includes('layer.clearLayers()'), 'Kapatıldığında tercih saklanır, istek iptal edilir ve istasyon katmanı temizlenir');
