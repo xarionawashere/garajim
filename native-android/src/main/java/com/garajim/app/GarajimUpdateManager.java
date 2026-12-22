@@ -91,7 +91,7 @@ public final class GarajimUpdateManager {
                 if (tag.isEmpty() || compareVersions(tag, current) <= 0) return;
                 if (tag.equals(prefs.getString(LAST_PROMPT, ""))) return;
                 JSONArray assets = result.optJSONArray("assets");
-                String apkUrl = null, apkName = null, sumsUrl = null;
+                String apkUrl = null, apkName = null, apkDigest = "", sumsUrl = null;
                 if (assets != null) {
                     for (int i = 0; i < assets.length(); i++) {
                         JSONObject asset = assets.optJSONObject(i);
@@ -99,14 +99,14 @@ public final class GarajimUpdateManager {
                         String name = asset.optString("name", "");
                         String url = asset.optString("browser_download_url", "");
                         if (name.startsWith("Garajim-Telefon-") && name.endsWith(".apk")) {
-                            apkName = name; apkUrl = url;
+                            apkName = name; apkUrl = url; apkDigest = asset.optString("digest", "");
                         } else if ("SHA256SUMS.txt".equals(name)) {
                             sumsUrl = url;
                         }
                     }
                 }
-                if (apkUrl == null || sumsUrl == null) return;
-                showUpdateDialog(activity, tag, result.optString("body", ""), apkName, apkUrl, sumsUrl);
+                if (apkUrl == null || apkName == null || (sumsUrl == null && normalizeDigest(apkDigest).isEmpty())) return;
+                showUpdateDialog(activity, tag, result.optString("body", ""), apkName, apkUrl, sumsUrl, apkDigest);
             });
         }, "garajim-update-check").start();
     }
@@ -127,7 +127,7 @@ public final class GarajimUpdateManager {
     }
 
     private static void showUpdateDialog(Activity activity, String tag, String notes,
-                                         String apkName, String apkUrl, String sumsUrl) {
+                                         String apkName, String apkUrl, String sumsUrl, String apkDigest) {
         String summary = notes == null ? "" : notes.trim();
         if (summary.length() > 1200) summary = summary.substring(0, 1200) + "…";
         String message = "Yüklü sürüm: " + installedVersion(activity) + "\nYeni sürüm: " + tag
@@ -139,13 +139,13 @@ public final class GarajimUpdateManager {
                 .setCancelable(true)
                 .setNegativeButton("Daha sonra", (d, w) ->
                         activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(LAST_PROMPT, tag).apply())
-                .setPositiveButton("Güncelle", (d, w) -> downloadAndInstall(activity, tag, apkName, apkUrl, sumsUrl))
+                .setPositiveButton("Güncelle", (d, w) -> downloadAndInstall(activity, tag, apkName, apkUrl, sumsUrl, apkDigest))
                 .setOnCancelListener(d ->
                         activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(LAST_PROMPT, tag).apply())
                 .show();
     }
 
-    private static void downloadAndInstall(Activity activity, String tag, String apkName, String apkUrl, String sumsUrl) {
+    private static void downloadAndInstall(Activity activity, String tag, String apkName, String apkUrl, String sumsUrl, String apkDigest) {
         AlertDialog progress = new AlertDialog.Builder(activity).setTitle("Garajım güncelleniyor")
                 .setMessage("Güncelleme dosyası indiriliyor ve doğrulanıyor…")
                 .setCancelable(false).create();
@@ -154,8 +154,12 @@ public final class GarajimUpdateManager {
             File apk = null;
             String error = null;
             try {
-                String sums = getText(sumsUrl);
+                String sums = "";
+                if (sumsUrl != null && !sumsUrl.isEmpty()) {
+                    try { sums = getText(sumsUrl); } catch (Exception ignored) { }
+                }
                 String expected = expectedHash(sums, apkName);
+                if (expected.isEmpty()) expected = normalizeDigest(apkDigest);
                 if (expected.isEmpty()) throw new Exception("Release içinde APK için SHA-256 özeti bulunamadı.");
                 File dir = new File(activity.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "updates");
                 if (!dir.exists() && !dir.mkdirs()) throw new Exception("İndirme klasörü oluşturulamadı.");
@@ -262,6 +266,12 @@ public final class GarajimUpdateManager {
             }
         }
         return "";
+    }
+
+    private static String normalizeDigest(String digest) {
+        if (digest == null) return "";
+        String value = digest.trim().replaceFirst("(?i)^sha256:", "");
+        return value.matches("(?i)[0-9a-f]{64}") ? value.toLowerCase(Locale.US) : "";
     }
 
     private static String sha256(File file) throws Exception {
