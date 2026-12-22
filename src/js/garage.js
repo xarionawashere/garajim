@@ -351,6 +351,7 @@ function setFilter(f) {
           <p class="text-xs text-slate-500 uppercase">Yakıt Takibi</p>
           <i class="fa-solid fa-gas-pump text-amber-400"></i>
         </div>
+        ${typeof fuelEstimateMarkup === 'function' ? fuelEstimateMarkup(v) : ''}
         <button onclick="openFuelModal()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-900 font-bold text-sm flex items-center justify-center gap-2">
           <i class="fa-solid fa-gas-pump"></i> Benzin Alındı
         </button>
@@ -552,7 +553,7 @@ function setFilter(f) {
     if (!v) return;
     document.getElementById('formTitle').textContent = 'Aracı Düzenle';
     document.getElementById('editId').value = v.id;
-    ['plate','brand','model','year','km','color','fuel','fuelType','type','muayene','trafikSigorta','kasko','lastService','nextServiceKm','kisLastigi','yazLastigi','dortMevsim','notes'].forEach(k => {
+    ['plate','brand','model','year','km','color','fuel','fuelType','tankLiters','type','muayene','trafikSigorta','kasko','lastService','nextServiceKm','kisLastigi','yazLastigi','dortMevsim','notes'].forEach(k => {
       const el = document.getElementById(k);
       if (el) el.value = v[k] || '';
     });
@@ -620,6 +621,7 @@ function setFilter(f) {
       color: document.getElementById('color').value.trim(),
       fuel: document.getElementById('fuel').value,
       fuelType: document.getElementById('fuelType').value,
+      tankLiters: document.getElementById('tankLiters').value.trim(),
       type: document.getElementById('type').value,
       muayene: document.getElementById('muayene').value,
       trafikSigorta: document.getElementById('trafikSigorta').value,
