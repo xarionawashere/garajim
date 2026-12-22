@@ -187,6 +187,7 @@ let vehicles = JSON.parse(localStorage.getItem('garaj_v4') || '[]');
         }
         const entry = {
           date: /^\d{4}-\d{2}-\d{2}$/.test(String(payload.date || '')) ? String(payload.date) : todayStr(),
+          recordedAt: new Date().toISOString(),
           km: String(Math.round(km)),
           liters: String(payload.liters),
           cost: rawCost === '' ? '' : String(cost),

@@ -161,7 +161,10 @@ function rideFuelStationsRenderUI() {
     settingsButton.setAttribute('aria-pressed', enabled ? 'true' : 'false');
   }
   const summary = document.getElementById('rideFuelStationsSummary');
-  if (summary && (!enabled || !ride.last || (!rideFuelStationsState.records.length && !rideFuelStationsState.lastFetchAt))) summary.classList.add('hidden');
+  if (summary) {
+    if (!enabled || !ride.last) summary.classList.add('hidden');
+    else if (rideFuelStationsState.records.length || rideFuelStationsState.lastFetchAt) summary.classList.remove('hidden');
+  }
 }
 function rideFuelStationsToggle() {
   const enabled = !rideFuelStationsEnabled();
@@ -218,7 +221,16 @@ function rideFuelStationsOnGps(point) {
 }
 async function rideFuelStationsFetch(point, force) {
   if (!rideFuelStationsEnabled() || !ride.map || !point || (typeof rideVisible === 'function' && !rideVisible())) return;
-  if (navigator.onLine === false || Date.now() < rideFuelStationsState.cooldownUntil) return;
+  const summary = document.getElementById('rideFuelStationsSummary');
+  const summaryText = document.getElementById('rideFuelStationsSummaryText');
+  if (navigator.onLine === false) {
+    if (summary && summaryText) {
+      summaryText.textContent = 'Yakındaki istasyonlar için internet bağlantısı gerekli';
+      summary.classList.remove('hidden');
+    }
+    return;
+  }
+  if (Date.now() < rideFuelStationsState.cooldownUntil) return;
   if (rideFuelStationsState.controller) return;
   const now = Date.now();
   const lastPoint = rideFuelStationsState.lastLat == null ? null : { lat: rideFuelStationsState.lastLat, lng: rideFuelStationsState.lastLng };
@@ -235,6 +247,10 @@ async function rideFuelStationsFetch(point, force) {
   }
   if (rideFuelStationsState.lastRequestAt && now - rideFuelStationsState.lastRequestAt < RFS_MIN_REQUEST_GAP) return;
   rideFuelStationsState.lastRequestAt = now;
+  if (summary && summaryText && !rideFuelStationsState.records.length) {
+    summaryText.textContent = 'Yakındaki benzinlikler aranıyor…';
+    summary.classList.remove('hidden');
+  }
   const token = ++rideFuelStationsState.requestToken;
   const controller = new AbortController();
   rideFuelStationsState.controller = controller;
@@ -274,6 +290,10 @@ async function rideFuelStationsFetch(point, force) {
   } catch (error) {
     if (token === rideFuelStationsState.requestToken && rideFuelStationsEnabled()) {
       rideFuelStationsState.cooldownUntil = Date.now() + ((error && (error.status === 429 || error.status === 504)) ? 30000 : 12000);
+      if (summary && summaryText && !rideFuelStationsState.records.length) {
+        summaryText.textContent = 'Yakındaki istasyonlar şu an alınamadı · tekrar denenecek';
+        summary.classList.remove('hidden');
+      }
       rideFuelStationsRenderUI();
     }
   } finally {
@@ -366,10 +386,19 @@ function rideFuelStationsRender() {
   const summaryText = document.getElementById('rideFuelStationsSummaryText');
   if (summary && summaryText && list.length) {
     let message;
-    if (!hasFuelType) message = 'Yakında ' + list.length + ' istasyon · öneri için araçta yakıt türünü seç';
-    else if (recommendation && recommendation.fuelStatus === 'yes') message = 'Öneri: ' + recommendation.name + ' · ' + rideFuelStationsFormatDistance(recommendation.distance);
-    else if (recommendation && recommendation.fuelStatus === 'unknown') message = 'Yakın seçenek: ' + recommendation.name + ' · yakıt etiketi doğrulanmamış';
-    else message = 'Yakın istasyonlar var · seçilen yakıt etiketi eşleşmiyor';
+    let estimate = null;
+    try {
+      const id = ride.vehicleId || localStorage.getItem('garaj_ride_vehicle') || currentId || '';
+      const vehicle = vehicles.find(v => String(v.id) === String(id));
+      if (vehicle && typeof fuelEstimate === 'function') estimate = fuelEstimate(vehicle);
+    } catch (e) {}
+    const fuelPrefix = estimate && estimate.status === 'estimated'
+      ? (estimate.percent <= 15 ? 'Yakıt çok az · tahmini %' : estimate.percent <= 35 ? 'Yakıt azalıyor · tahmini %' : 'Tahmini yakıt %')
+        + Math.round(estimate.percent) + ' · ' : '';
+    if (!hasFuelType) message = fuelPrefix + 'Yakında ' + list.length + ' istasyon · öneri için araçta yakıt türünü seç';
+    else if (recommendation && recommendation.fuelStatus === 'yes') message = fuelPrefix + 'Öneri: ' + recommendation.name + ' · ' + rideFuelStationsFormatDistance(recommendation.distance);
+    else if (recommendation && recommendation.fuelStatus === 'unknown') message = fuelPrefix + 'Yakın seçenek: ' + recommendation.name + ' · yakıt etiketi doğrulanmamış';
+    else message = fuelPrefix + 'Yakın istasyonlar var · seçilen yakıt etiketi eşleşmiyor';
     summaryText.textContent = message;
     summary.classList.remove('hidden');
   } else if (summary) summary.classList.add('hidden');

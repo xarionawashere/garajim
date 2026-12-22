@@ -26,10 +26,10 @@ for (const id of ['btnVehicle', 'btnToggle', 'btnStop', 'btnPendingSummary', 'bt
 check(/android:contentDescription="Önceki parça"/.test(xml)
   && /android:contentDescription="Oynat veya duraklat"/.test(xml)
   && /android:contentDescription="Sonraki parça"/.test(xml), 'Müzik ikonlarında ekran okuyucu adları vardır');
-check(/versionCode\s+1004008/.test(gradle) && /versionName "1\.4\.8"/.test(gradle)
+check(/versionCode\s+1004009/.test(gradle) && /versionName "1\.4\.9"/.test(gradle)
   && /python3 scripts\/ci-version\.py/.test(workflow)
   && /major \* 1_000_000 \+ minor \* 1_000 \+ patch/.test(fs.readFileSync(path.join(root, 'scripts/ci-version.py'), 'utf8'))
-  && /"version": "1\.4\.8"/.test(pkg), 'Telefon, saat ve kaynak paket sürümleri 1.4.8 olarak eşleşir');
+  && /"version": "1\.4\.9"/.test(pkg), 'Telefon, saat ve kaynak paket sürümleri 1.4.9 olarak eşleşir');
 const wearActivity = fs.readFileSync(path.join(root, 'native-wear/src/main/java/com/garajim/wear/WearMainActivity.java'), 'utf8');
 check(xml.includes('android:id="@+id/wearMusicCard"')
   && xml.includes('android:id="@+id/wearQuickActions"'), 'Müzik ve hızlı garaj eylemleri ayrı, sabit kimlikli sayfa gruplarına sahiptir');

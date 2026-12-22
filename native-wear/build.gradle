@@ -9,8 +9,8 @@ android {
         applicationId "com.garajim.app"
         minSdk 26
         targetSdk 34
-        versionCode 1004008
-        versionName "1.4.8"
+        versionCode 1004009
+        versionName "1.4.9"
     }
     buildTypes {
         release { minifyEnabled false }

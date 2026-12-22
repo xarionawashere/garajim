@@ -1,10 +1,22 @@
-## Unreleased — Android Auto ve Açık Dünya yakıt istasyonları
+## 1.4.9 — Yakıt tahmini, istasyonlar ve sağlamlaştırma
+
+### Yakıt tahmini
+- Yakıt Takibi kartında tahmini depo yüzdesi, kalan litre, menzil, güven seviyesi ve açıklayıcı uyarılar gösterilir; tahmin kesin sensör ölçümü olarak sunulmaz.
+- Başlangıç noktası geçmişte doğrulanmış tam depo kaydıdır; sonraki kısmi dolumlar yakıt eklemesi olarak hesaba katılır. Depo kapasitesi veya tüketim verisi yoksa yapay bir yüzde üretilmez.
+- Doğrulanmış tam depo başlangıcı yoksa kullanıcıdan bilinmeyen litre miktarını girmesi istenmez. Kullanıcı bir sonraki dolumda “Depoyu doldurdum” kaydını seçtiğinde tahmin o noktadan sonra otomatik başlar.
+- GPS mesafesi ile kilometre sayacı çifte sayılmaz; zaman damgası belirsiz eski kayıtlar güvenli biçimde değerlendirme dışında tutulur. tests/t36_fuel_estimator.js regresyon kontrolleri eklendi.
+
+### Yakıt istasyonu bildirimi görünürlüğü
+- Yakındaki istasyon özeti haritanın sağ üstüne taşındı.
+- GPS alındığında arama durumu görünür; internet veya veri kaynağı hatalarında sessizce kaybolmak yerine açıklayıcı durum mesajı gösterilir.
+
+### Android Auto ve Açık Dünya yakıt istasyonları
 - Açık Dünya haritasında yakındaki yakıt istasyonları ve elektrikli araçlar için şarj noktaları gösterilir; araç profilinde ayrı yakıt türü seçimiyle uyumluluk ve yakınlık önceliğine göre öneri sunulur.
 - İstasyondan rota başlatma, uygulamanın dahili navigasyonunu kullanır; telefonda rota seçilip navigasyon başlatıldığında mevcut Android Auto köprüsüne aktarılır. Android Auto ekranında bağımsız istasyon arama/rota başlatma bu prototipin kapsamı dışındadır.
 - Harita düğmesi ve Açık Dünya ayarlarından özellik isteğe bağlı kapatılıp açılabilir; kapalıyken istekler iptal edilir ve istasyon katmanı temizlenir.
 - OpenStreetMap verisi önbelleğe alınır ve istekler sınırlandırılır; eksik yakıt etiketleri kesin uyumluluk gibi sunulmaz, canlı yakıt fiyatı iddiası yapılmaz.
 
-## Unreleased — Veri güvenliği ve Wear OS sağlamlaştırması
+### Veri güvenliği ve Wear OS sağlamlaştırması
 - Yedek içe aktarmada dosya boyutu ve koleksiyon sınırları doğrulanır; aşırı büyük veya bozuk dosyalar yerel veriye dokunmadan reddedilir.
 - Dosya okuma hatası/iptali için anlaşılır geri bildirim ve aynı dosyayı yeniden seçme desteği eklendi.
 - Yedek dışa aktarma başarısız olduğunda son yedek tarihi başarı varmış gibi güncellenmez; hata kullanıcıya bildirilir.

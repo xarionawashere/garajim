@@ -123,6 +123,11 @@
           </select>
         </div>
         <div>
+          <label class="text-xs font-medium text-slate-400 mb-1.5 block">Depo kapasitesi (L)</label>
+          <input id="tankLiters" type="number" min="1" max="300" step="0.1" inputmode="decimal" placeholder="Örn. 12 veya 50" class="w-full rounded-xl px-4 py-3 text-sm border border-white/10 focus:outline-none focus:ring-2 focus:ring-red-500/50">
+          <p class="text-[10px] text-slate-500 mt-1">Tahmini doluluk yüzdesi ve menzil için gerekli.</p>
+        </div>
+        <div>
           <label class="text-xs font-medium text-slate-400 mb-1.5 block">Araç Tipi</label>
           <select id="type" class="w-full rounded-xl px-4 py-3 text-sm border border-white/10 focus:outline-none focus:ring-2 focus:ring-red-500/50">
             <option value="car">Otomobil</option>
@@ -245,7 +250,7 @@
         <div><label class="text-xs text-slate-400 mb-1 block">Litre</label><input id="fuelLiters" type="number" min="0.01" step="0.01" inputmode="decimal" required class="w-full rounded-xl px-3 py-3 text-sm border border-white/10"></div>
         <div><label class="text-xs text-slate-400 mb-1 block">Tutar ₺</label><input id="fuelCost" type="number" min="0" step="0.01" inputmode="decimal" class="w-full rounded-xl px-3 py-3 text-sm border border-white/10"></div>
       </div>
-      <label class="flex items-center gap-2 mt-3 text-xs text-slate-300"><input type="checkbox" id="fuelFull" checked style="accent-color:var(--accent);width:18px;height:18px"> Depoyu doldurdum <span class="text-slate-500">(L/100 km hesabı için)</span></label>
+      <label class="flex items-center gap-2 mt-3 text-xs text-slate-300"><input type="checkbox" id="fuelFull" style="accent-color:var(--accent);width:18px;height:18px"> Depoyu tamamen doldurdum <span class="text-slate-500">(işaretlemediğinde alınan litre kısmi dolum sayılır)</span></label>
       <div class="flex gap-3 mt-5">
         <button onclick="closeFuelModal()" class="flex-1 py-3 rounded-2xl bg-white/5 text-slate-300 font-semibold">İptal</button>
         <button id="fuelSaveBtn" onclick="saveFuel()" class="flex-1 py-3 rounded-2xl bg-amber-500 text-slate-900 font-bold">Kaydet</button>
