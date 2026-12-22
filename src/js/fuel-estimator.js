@@ -28,7 +28,7 @@
     const recordedConsumption = stats && fuelEstimateNumber(stats.avg);
     const profileConsumption = fuelEstimateNumber(v.fuel);
     let consumption = recordedConsumption > 0 ? recordedConsumption : profileConsumption;
-    const consumptionSource = recordedConsumption > 0 ? 'records' : profileConsumption > 0 ? 'profile' : null;
+    let consumptionSource = recordedConsumption > 0 ? 'records' : profileConsumption > 0 ? 'profile' : null;
     if (!(capacity > 0) || capacity > 300) {
       return {
         status: 'unknown', reason: 'Tahmini yüzde için araç düzenlemeden depo kapasitesini litre olarak gir.',
