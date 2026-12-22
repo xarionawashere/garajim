@@ -18,7 +18,7 @@ const mod = read('src/js/ride-fuel-stations.js');
 const changelog = read('CHANGELOG.md');
 check(index.indexOf('src/js/navigation.js') < index.indexOf('src/js/ride-fuel-stations.js') && index.indexOf('src/js/ride-fuel-stations.js') < index.indexOf('src/js/journey-tools.js'), 'Yakıt istasyonu modülü navigasyondan sonra yüklenir');
 check(vehicleForm.includes('id="fuelType"') && vehicleForm.includes('value="Motorin"') && vehicleForm.includes('value="LPG"') && vehicleForm.includes('value="Elektrik"'), 'Araç formunda ayrı yakıt türü seçenekleri bulunur');
-check(garage.includes("fuelType: document.getElementById('fuelType').value") && garage.includes("'fuel','fuelType','type'"), 'Yakıt türü araç kaydına yazılır ve düzenleme formuna geri yüklenir');
+check(garage.includes("fuelType: document.getElementById('fuelType').value") && garage.includes("'fuel','fuelType','tankLiters','type'"), 'Yakıt türü araç kaydına yazılır ve düzenleme formuna geri yüklenir');
 check(map.includes('rideFuelStationsBtn') && map.includes('rideFuelStationsSummary') && settings.includes('rideFuelStationsSettingsToggle'), 'Harita ve Açık Dünya ayarları aç/kapat kontrollerini içerir');
 check(map.includes('absolute right-3') && map.includes('rideFuelStationsSummaryText'), 'Yakındaki istasyon bildirimi haritanın sağ üstünde görünür');
 check(mod.includes('Yakındaki benzinlikler aranıyor') && mod.includes('tekrar denenecek') && mod.includes('internet bağlantısı gerekli'), 'İstasyon arama, bağlantı hatası ve yeniden deneme durumu kullanıcıya gösterilir');
