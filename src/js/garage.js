@@ -739,7 +739,7 @@ function setFilter(f) {
     document.getElementById('fuelKm').value = v.km || '';
     document.getElementById('fuelLiters').value = '';
     document.getElementById('fuelCost').value = '';
-    const ff = document.getElementById('fuelFull'); if (ff) ff.checked = true;
+    const ff = document.getElementById('fuelFull'); if (ff) ff.checked = false;
     document.getElementById('fuelReceiptData').value = '';
     document.getElementById('fuelReceiptPreview').innerHTML = '<i class="fa-solid fa-receipt text-slate-600 text-xl"></i>';
     document.getElementById('fuelOcrStatus').textContent = 'Fiş okununca litre ve tutar dolar';
