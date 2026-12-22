@@ -27,7 +27,7 @@
     const stats = typeof fuelStats === 'function' ? fuelStats(v) : null;
     const recordedConsumption = stats && fuelEstimateNumber(stats.avg);
     const profileConsumption = fuelEstimateNumber(v.fuel);
-    const consumption = recordedConsumption > 0 ? recordedConsumption : profileConsumption;
+    let consumption = recordedConsumption > 0 ? recordedConsumption : profileConsumption;
     const consumptionSource = recordedConsumption > 0 ? 'records' : profileConsumption > 0 ? 'profile' : null;
     if (!(capacity > 0) || capacity > 300) {
       return {
