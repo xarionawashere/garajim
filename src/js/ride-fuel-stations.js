@@ -161,7 +161,10 @@ function rideFuelStationsRenderUI() {
     settingsButton.setAttribute('aria-pressed', enabled ? 'true' : 'false');
   }
   const summary = document.getElementById('rideFuelStationsSummary');
-  if (summary && (!enabled || !ride.last || (!rideFuelStationsState.records.length && !rideFuelStationsState.lastFetchAt))) summary.classList.add('hidden');
+  if (summary) {
+    if (!enabled || !ride.last) summary.classList.add('hidden');
+    else if (rideFuelStationsState.records.length || rideFuelStationsState.lastFetchAt) summary.classList.remove('hidden');
+  }
 }
 function rideFuelStationsToggle() {
   const enabled = !rideFuelStationsEnabled();
@@ -218,7 +221,16 @@ function rideFuelStationsOnGps(point) {
 }
 async function rideFuelStationsFetch(point, force) {
   if (!rideFuelStationsEnabled() || !ride.map || !point || (typeof rideVisible === 'function' && !rideVisible())) return;
-  if (navigator.onLine === false || Date.now() < rideFuelStationsState.cooldownUntil) return;
+  const summary = document.getElementById('rideFuelStationsSummary');
+  const summaryText = document.getElementById('rideFuelStationsSummaryText');
+  if (navigator.onLine === false) {
+    if (summary && summaryText) {
+      summaryText.textContent = 'Yakındaki istasyonlar için internet bağlantısı gerekli';
+      summary.classList.remove('hidden');
+    }
+    return;
+  }
+  if (Date.now() < rideFuelStationsState.cooldownUntil) return;
   if (rideFuelStationsState.controller) return;
   const now = Date.now();
   const lastPoint = rideFuelStationsState.lastLat == null ? null : { lat: rideFuelStationsState.lastLat, lng: rideFuelStationsState.lastLng };
@@ -235,6 +247,10 @@ async function rideFuelStationsFetch(point, force) {
   }
   if (rideFuelStationsState.lastRequestAt && now - rideFuelStationsState.lastRequestAt < RFS_MIN_REQUEST_GAP) return;
   rideFuelStationsState.lastRequestAt = now;
+  if (summary && summaryText && !rideFuelStationsState.records.length) {
+    summaryText.textContent = 'Yakındaki benzinlikler aranıyor…';
+    summary.classList.remove('hidden');
+  }
   const token = ++rideFuelStationsState.requestToken;
   const controller = new AbortController();
   rideFuelStationsState.controller = controller;
@@ -274,6 +290,10 @@ async function rideFuelStationsFetch(point, force) {
   } catch (error) {
     if (token === rideFuelStationsState.requestToken && rideFuelStationsEnabled()) {
       rideFuelStationsState.cooldownUntil = Date.now() + ((error && (error.status === 429 || error.status === 504)) ? 30000 : 12000);
+      if (summary && summaryText && !rideFuelStationsState.records.length) {
+        summaryText.textContent = 'Yakındaki istasyonlar şu an alınamadı · tekrar denenecek';
+        summary.classList.remove('hidden');
+      }
       rideFuelStationsRenderUI();
     }
   } finally {
