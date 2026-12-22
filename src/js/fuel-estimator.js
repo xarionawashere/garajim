@@ -25,7 +25,10 @@
     const baseKm = fuelEstimateNumber(baseline.km);
     const capacity = fuelEstimateNumber(v.tankLiters) || fuelEstimateNumber(v.tank);
     const stats = typeof fuelStats === 'function' ? fuelStats(v) : null;
-    const consumption = stats && fuelEstimateNumber(stats.avg);
+    const recordedConsumption = stats && fuelEstimateNumber(stats.avg);
+    const profileConsumption = fuelEstimateNumber(v.fuel);
+    const consumption = recordedConsumption > 0 ? recordedConsumption : profileConsumption;
+    const consumptionSource = recordedConsumption > 0 ? 'records' : profileConsumption > 0 ? 'profile' : null;
     if (!(capacity > 0) || capacity > 300) {
       return {
         status: 'unknown', reason: 'Tahmini yüzde için araç düzenlemeden depo kapasitesini litre olarak gir.',
@@ -117,11 +120,12 @@
     if (rawRemaining < 0) warnings.push('Hesaplanan tüketim depo kapasitesini aşıyor; yakıt göstergesi sıfıra sabitlendi.');
     if (partialLiters && rawRemaining > capacity) warnings.push('Kısmi dolum kayıtları kapasiteyi aşıyor; tahmin depo kapasitesinde sınırlandı.');
     if (gpsIncomplete) warnings.push('GPS sürüş kayıtlarından en az biri eksik.');
+    if (consumptionSource === 'profile') warnings.push('Tüketim ortalaması araç profilindeki manuel değerden alındı; kayıt verisiyle doğrulanmadı.');
     if (!gpsRideCount) warnings.push('Son yakıt kaydından sonra GPS sürüşü kaydedilmemiş; kilometre sayacı esas alındı.');
 
     return {
       status: 'estimated', capacity, consumption, distanceKm,
-      remainingLiters, percent, rangeKm, partialLiters,
+      remainingLiters, percent, rangeKm, partialLiters, consumptionSource,
       baselineKm: baseKm, baselineDate: baseline.date || null,
       lastFuelDate: lastLog.date || null, gpsAfterCheckpoint, gpsRideCount,
       odometerDistanceKm: odoFromBaseline, confidence, confidenceLabel, warnings
@@ -149,7 +153,7 @@
       + '<div class="h-2 rounded-full bg-white/10 overflow-hidden mt-2"><div class="h-full rounded-full" style="width:' + e.percent.toFixed(1) + '%;background:' + bar + '"></div></div>'
       + '<div class="flex items-center justify-between gap-2 mt-2"><p class="text-[10px] text-slate-500">Kayıt + GPS + kilometre sayacı</p>'
       + '<span class="text-[10px] font-semibold ' + (e.confidence === 'high' ? 'text-emerald-400' : e.confidence === 'medium' ? 'text-amber-400' : 'text-red-400') + '">Güven: ' + esc(e.confidenceLabel) + '</span></div>'
-      + '<p class="text-[10px] text-slate-600 mt-1">Tüketim ortalaması: ' + e.consumption.toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' L/100 km · son tam depo: ' + esc(e.baselineDate || 'tarih yok') + '</p>'
+      + '<p class="text-[10px] text-slate-600 mt-1">Tüketim ortalaması: ' + e.consumption.toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' L/100 km (' + (e.consumptionSource === 'profile' ? 'araç profilindeki değer' : 'yakıt kayıtları') + ') · son tam depo: ' + esc(e.baselineDate || 'tarih yok') + '</p>'
       + warnings + '</div>';
   }
 
