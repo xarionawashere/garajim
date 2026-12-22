@@ -989,6 +989,12 @@ public class WearMainActivity extends Activity implements DataClient.OnDataChang
 
     @Override protected void onResume() {
         super.onResume();
+        if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            WearUpdateManager.showTestMenu(this);
+        } else {
+            boolean resumedPendingInstall = WearUpdateManager.resumePendingInstall(this);
+            if (!resumedPendingInstall) WearUpdateManager.checkIfNeeded(this);
+        }
         activityVisible = true;
         activityResumed = true;
         if (!pendingCommandId.isEmpty() && pendingResumeGrace) {
