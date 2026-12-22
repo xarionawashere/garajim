@@ -14,9 +14,9 @@ const logs = [
  { date:'2026-01-10', km:'1300', liters:'9', full:true },
  { date:'2026-01-15', km:'1400', liters:'2', full:false }
 ];
-function run(v, rides, activeRide) {
+function run(v, rides, activeRide, stats) {
  const ctx = { console, Date, Math, Number, String, Array, Object, JSON, window:{}, vehicles:[v],
-   fuelStats:()=>({avg:3,n:2}), getVehicleRides:()=>rides || [], ride:activeRide || {running:false,dist:0,vehicleId:v.id},
+   fuelStats:()=>stats === undefined ? ({avg:3,n:2}) : stats, getVehicleRides:()=>rides || [], ride:activeRide || {running:false,dist:0,vehicleId:v.id},
    localStorage:{getItem:()=>null,setItem:()=>{}}, document:{getElementById:()=>null} };
  vm.createContext(ctx); vm.runInContext(source, ctx);
  return { ctx, result:ctx.fuelEstimate(v) };
@@ -32,6 +32,8 @@ const noTank=run({...base,tankLiters:''},[]).result;
 check(noTank.status==='unknown' && /depo kapasitesini/.test(noTank.reason),'Depo kapasitesi bilinmiyorsa sahte yüzde gösterilmez');
 const noFull=run({...base,fuelLogs:[{km:'1100',liters:'4',full:false}]},[]).result;
 check(noFull.status==='unknown','Tam depo referansı yoksa yakıt seviyesi tahmin edilmez');
+const profileFallback=run({...base,fuel:'4.5'},[],undefined,null).result;
+check(profileFallback.status==='estimated' && profileFallback.confidence==='low' && profileFallback.consumptionSource==='profile','Kayıt ortalaması yoksa araç profilindeki tüketim düşük güvenle kullanılır');
 const rides=[{vehicleId:'v1',date:'2026-01-16',dist:50000,gap:false,incompleteGps:false}];
 const gps=run({...base,km:'1450'},rides).result;
 check(gps.distanceKm===150 && gps.gpsRideCount===1,'Son yakıt kaydından sonraki GPS sürüşü hesaba katılır');
