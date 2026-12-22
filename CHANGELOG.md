@@ -1,3 +1,13 @@
+## 1.5.0 — Wear OS güncelleme bildirimi ve doğrulama
+
+### Saatte sürüm kontrolü
+- Wear OS uygulaması ön plana geldiğinde GitHub Release sürümünü kontrol eder; yeni saat APK'sı varsa telefondaki akışa benzer güncelleme penceresi gösterir.
+- Saat APK'sı kuruluma gönderilmeden önce SHA-256 ile doğrulanır. Checksum dosyasındaki isim eşleşmezse GitHub Release API'sinin APK için verdiği SHA-256 özeti kullanılır.
+- Debug derlemesinde gerçek APK indirmeyen bir güncelleme arayüzü testi bulunur. Saatin Android sürümüne göre doğrudan kurulum desteklenmezse Release sayfasına yönlendirme sunulur.
+
+### Güncelleme doğrulaması
+- Telefon güncelleyicisindeki checksum dosya adı eşleşmezliği giderildi; doğrulama yine zorunludur ve başarısız hash durumunda APK kurulmaz.
+
 ## 1.4.9 — Yakıt tahmini, istasyonlar ve sağlamlaştırma
 
 ### Yakıt tahmini
