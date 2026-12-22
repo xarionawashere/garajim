@@ -23,7 +23,7 @@
 
     const baseline = logs[fullIndex];
     const baseKm = fuelEstimateNumber(baseline.km);
-    const capacity = fuelEstimateNumber(v.tankLiters != null ? v.tankLiters : v.tank);
+    const capacity = fuelEstimateNumber(v.tankLiters) || fuelEstimateNumber(v.tank);
     const stats = typeof fuelStats === 'function' ? fuelStats(v) : null;
     const consumption = stats && fuelEstimateNumber(stats.avg);
     if (!(capacity > 0) || capacity > 300) {
@@ -57,12 +57,31 @@
         if (!r || (r.vehicleId != null && String(r.vehicleId) !== String(v.id))) return;
         const rideDate = String(r.date || '').slice(0, 10);
         const checkpointDate = String(lastLog.date || '').slice(0, 10);
+        const checkpointAt = lastLog.recordedAt ? Date.parse(lastLog.recordedAt) : NaN;
+        const rideAt = Date.parse(r.date || '');
         const distM = fuelEstimateNumber(r.dist);
-        if (!rideDate || !checkpointDate || rideDate <= checkpointDate || !(distM > 0)) return;
+        const isAfterCheckpoint = Number.isFinite(checkpointAt) && Number.isFinite(rideAt)
+          ? rideAt > checkpointAt : !!rideDate && !!checkpointDate && rideDate > checkpointDate;
+        if (!isAfterCheckpoint || !(distM > 0)) return;
         gpsAfterCheckpoint += distM / 1000;
         gpsRideCount++;
         if (r.gap || r.incompleteGps) gpsIncomplete = true;
       });
+      // Live GPS distance is included only when the current ride started after a timestamped
+      // fuel log. Legacy date-only logs cannot establish ordering within the same day.
+      try {
+        const activeRide = typeof ride !== 'undefined' ? ride : null;
+        const activeId = activeRide && (activeRide.vehicleId || localStorage.getItem('garaj_ride_vehicle'));
+        const activeStart = activeRide && Date.parse(activeRide.startedAt || '');
+        if (activeRide && activeRide.running && !activeRide.paused
+            && String(activeId || '') === String(v.id)
+            && Number.isFinite(checkpointAt) && Number.isFinite(activeStart)
+            && activeStart > checkpointAt && Number(activeRide.dist) > 0) {
+          gpsAfterCheckpoint += Number(activeRide.dist) / 1000;
+          gpsRideCount++;
+          if (activeRide.gap) gpsIncomplete = true;
+        }
+      } catch (e) {}
     } catch (e) {}
 
     const gpsDistance = odoToLastLog != null ? odoToLastLog + gpsAfterCheckpoint : gpsAfterCheckpoint;
@@ -85,7 +104,7 @@
     const odoSinceCheckpoint = vehicleKm != null && lastLogKm != null && vehicleKm >= lastLogKm
       ? vehicleKm - lastLogKm : null;
     const hasOdo = odoFromBaseline != null;
-    const gpsOdoComparable = odoSinceCheckpoint != null && gpsRideCount > 0;
+    const gpsOdoComparable = odoSinceCheckpoint != null && odoSinceCheckpoint > 0 && gpsRideCount > 0;
     const gpsOdoConsistent = gpsOdoComparable
       && Math.abs(odoSinceCheckpoint - gpsAfterCheckpoint) <= Math.max(10, odoSinceCheckpoint * 0.25);
     let confidence = 'low', confidenceLabel = 'Düşük';
