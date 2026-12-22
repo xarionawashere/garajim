@@ -237,7 +237,8 @@
   }
 
   function fuelEstimateSetBaseline(vehicleId) {
-    const v = (Array.isArray(window.vehicles) ? window.vehicles : []).find(x => String(x.id) === String(vehicleId));
+    const list = typeof vehicles !== 'undefined' && Array.isArray(vehicles) ? vehicles : [];
+    const v = list.find(x => String(x.id) === String(vehicleId));
     if (!v) { alert('Araç bulunamadı.'); return; }
     const capacity = fuelEstimateNumber(v.tankLiters) || fuelEstimateNumber(v.tank);
     if (!(capacity > 0) || capacity > 300) { alert('Önce araç düzenlemeden depo kapasitesini litre olarak gir.'); return; }
