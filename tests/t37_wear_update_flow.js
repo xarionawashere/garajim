@@ -28,7 +28,7 @@ check(/expectedHash\(sums, apkName\)/.test(wearManager)
 check(/normalizeDigest\(apkDigest\)/.test(phoneManager)
   && /expected\.equalsIgnoreCase\(actual\)/.test(phoneManager),
   'Telefon güncelleyicisi de dosya adı eşleşmediğinde doğrulamayı atlamadan asset digest kullanır');
-check(/setPositiveButton\("Daha sonra"/.test(wearManager)
+check(/setNegativeButton\("Daha sonra"/.test(wearManager)
   && /setPositiveButton\("Güncelle"/.test(wearManager)
   && /showReleaseFallback/.test(wearManager),
   'Saatte erteleme/güncelleme seçenekleri ve desteklenmeyen kurulum için geri dönüş yolu bulunur');
