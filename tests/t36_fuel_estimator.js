@@ -41,6 +41,19 @@ check(gps.distanceKm!==200,'GPS mesafesi kilometre sayacına zaten yansımışsa
 const timestampedLogs=logs.map((f,i)=>i===2?{...f,recordedAt:'2026-01-15T12:00:00.000Z'}:f);
 const live=run({...base,km:'1400',fuelLogs:timestampedLogs},[],{running:true,paused:false,vehicleId:'v1',startedAt:'2026-01-15T13:00:00.000Z',dist:50000,gap:false}).result;
 check(live.distanceKm===150,'Yakıt kaydından sonra başlayan canlı GPS sürüşü tahmine eklenir');
+const mismatchLogs=[
+ {date:'2026-11-27',km:'1000',liters:'50',full:true},
+ {date:'2026-12-19',km:'1380',liters:'19.74',full:false}
+];
+const mismatch={id:'car1',km:'1380',tankLiters:'50',fuelLogs:mismatchLogs};
+const corrected=run({...mismatch,fuel:'7'},[],undefined,{avg:18.2,n:1}).result;
+check(corrected.status==='estimated' && corrected.consumptionSource==='profile-correction','Kayıt ortalaması depoyu imkânsız biçimde sıfırın altına düşürürse tutarlı profil tüketimi kullanılır');
+check(corrected.percent>80 && corrected.remainingLiters>40,'Kısmi dolum, önceki negatif tüketim bakiyesiyle azaltılmaz');
+check(corrected.confidence==='low' && corrected.warnings.some(w=>/tutarsız/.test(w)),'Profil düzeltmesi düşük güven ve açıklayıcı uyarı üretir');
+const noProfile=run(mismatch,[],undefined,{avg:18.2,n:1}).result;
+check(noProfile.status==='estimated' && noProfile.remainingLiters>=19.7,'Profil tüketimi yoksa bile son kısmi dolum negatif yakıt bakiyesine gömülmez');
+check(noProfile.confidence==='low' && noProfile.warnings.some(w=>/Eksik dolum/.test(w)),'Tutarsız yakıt defteri düşük güvenle işaretlenir');
+check(!/id="fuelFull" checked/.test(vehicleForm) && garage.includes("fuelFull'); if (ff) ff.checked = false"),'Yakıt alımı formu varsayılan olarak kısmi dolum açılır');
 const bad=run({...base,km:'900'},[]).result;
 check(bad.status==='estimated' && bad.distanceKm>=0,'Kilometre tutarsızlığında negatif mesafe üretilmez');
 check(typeof x.ctx.window.fuelEstimateMarkup==='function' && x.ctx.window.fuelEstimateMarkup(base).includes('Tahmini depo doluluğu'),'Araç kartı için tahmin arayüzü üretilir');
