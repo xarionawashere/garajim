@@ -3,6 +3,10 @@ const path = require('path');
 const vm = require('vm');
 const root = path.dirname(process.argv[2]);
 const source = fs.readFileSync(path.join(root, 'src/js/fuel-estimator.js'), 'utf8');
+const vehicleForm = fs.readFileSync(path.join(root, 'src/views/dialogs.html'), 'utf8');
+const garage = fs.readFileSync(path.join(root, 'src/js/garage.js'), 'utf8');
+const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const stations = fs.readFileSync(path.join(root, 'src/js/ride-fuel-stations.js'), 'utf8');
 let fails = 0;
 function check(ok, name) { console.log((ok ? 'PASS ' : 'FAIL ') + name); if (!ok) fails++; }
 const logs = [
@@ -38,4 +42,8 @@ check(live.distanceKm===150,'Yakıt kaydından sonra başlayan canlı GPS sürü
 const bad=run({...base,km:'900'},[]).result;
 check(bad.status==='estimated' && bad.distanceKm>=0,'Kilometre tutarsızlığında negatif mesafe üretilmez');
 check(typeof x.ctx.fuelEstimateMarkup==='function' && x.ctx.fuelEstimateMarkup(base).includes('Tahmini depo doluluğu'),'Araç kartı için tahmin arayüzü üretilir');
+check(vehicleForm.includes('id="tankLiters"'),'Araç formu depo kapasitesini litre olarak alır');
+check(garage.includes('tankLiters: document.getElementById(\'tankLiters\').value.trim()') && garage.includes('fuelEstimateMarkup(v)'),'Depo kapasitesi kaydedilir ve tahmin araç ekranında gösterilir');
+check(index.includes('src/js/fuel-estimator.js') && index.indexOf('src/js/ride-session.js') < index.indexOf('src/js/fuel-estimator.js'),'Tahmin modülü GPS sürüş modülünden sonra yüklenir');
+check(stations.includes('typeof fuelEstimate === \'function\'') && stations.includes('Yakıt çok az'),'Yakıt tahmini istasyon önerisi özetine bağlanır');
 process.exit(fails ? 1 : 0);
