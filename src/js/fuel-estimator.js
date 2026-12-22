@@ -98,9 +98,66 @@
     // GPS rides after the last fuel checkpoint are added only to that checkpoint's
     // odometer distance, then compared against the current odometer to avoid overlap.
     const distanceKm = Math.max(...candidates);
-    const partialLiters = logs.slice(fullIndex + 1).reduce((sum, f) => sum + (fuelEstimateNumber(f.liters) || 0), 0);
-    const rawRemaining = capacity + partialLiters - (distanceKm * consumption / 100);
-    const remainingLiters = Math.max(0, Math.min(capacity, rawRemaining));
+    const partialLiters = logs.slice(fullIndex + 1)
+      .reduce((sum, f) => sum + (fuelEstimateNumber(f.liters) || 0), 0);
+
+    // Replay the tank balance in odometer order. A later refuel must never be
+    // reduced by fuel that the previous segment already consumed below zero.
+    function replayFuelBalance(rate) {
+      let fuel = capacity;
+      let pointKm = baseKm;
+      let depletionEvents = 0;
+      let capacityClamps = 0;
+      for (let i = fullIndex + 1; i < logs.length; i++) {
+        const f = logs[i];
+        const eventKm = fuelEstimateNumber(f.km);
+        if (eventKm == null || eventKm < pointKm) continue;
+        fuel -= (eventKm - pointKm) * rate / 100;
+        if (fuel < 0) {
+          depletionEvents++;
+          fuel = 0;
+        }
+        if (f.full !== false) {
+          fuel = capacity;
+        } else {
+          const added = Math.max(0, fuelEstimateNumber(f.liters) || 0);
+          if (fuel + added > capacity) capacityClamps++;
+          fuel = Math.min(capacity, fuel + added);
+        }
+        pointKm = eventKm;
+      }
+      const modeledDistanceToPoint = Math.max(0, pointKm - baseKm);
+      const distanceAfterLastLog = Math.max(0, distanceKm - modeledDistanceToPoint);
+      fuel -= distanceAfterLastLog * rate / 100;
+      if (fuel < 0) {
+        depletionEvents++;
+        fuel = 0;
+      }
+      if (fuel > capacity) {
+        capacityClamps++;
+        fuel = capacity;
+      }
+      return { remainingLiters: fuel, depletionEvents, capacityClamps };
+    }
+
+    let balance = replayFuelBalance(consumption);
+    let usedProfileCorrection = false;
+    // If logged consumption makes the tank go negative before a recorded fill,
+    // but the vehicle profile's rate yields a physically possible ledger, use
+    // the profile rate conservatively and expose low confidence to the user.
+    if (balance.depletionEvents > 0 && recordedConsumption > 0
+        && profileConsumption > 0 && profileConsumption !== recordedConsumption) {
+      const profileBalance = replayFuelBalance(profileConsumption);
+      if (profileBalance.depletionEvents < balance.depletionEvents
+          && profileBalance.remainingLiters >= balance.remainingLiters) {
+        consumption = profileConsumption;
+        consumptionSource = 'profile-correction';
+        balance = profileBalance;
+        usedProfileCorrection = true;
+      }
+    }
+
+    const remainingLiters = balance.remainingLiters;
     const percent = Math.max(0, Math.min(100, remainingLiters / capacity * 100));
     const rangeKm = Math.max(0, remainingLiters / consumption * 100);
 
@@ -111,16 +168,19 @@
     const gpsOdoConsistent = gpsOdoComparable
       && Math.abs(odoSinceCheckpoint - gpsAfterCheckpoint) <= Math.max(10, odoSinceCheckpoint * 0.25);
     let confidence = 'low', confidenceLabel = 'Düşük';
-    if (stats && Number(stats.n) >= 3 && hasOdo && gpsOdoConsistent && !gpsIncomplete) {
+    if (!balance.depletionEvents && !usedProfileCorrection
+        && stats && Number(stats.n) >= 3 && hasOdo && gpsOdoConsistent && !gpsIncomplete) {
       confidence = 'high'; confidenceLabel = 'Yüksek';
-    } else if (stats && Number(stats.n) >= 1 && hasOdo && (gpsRideCount === 0 || gpsOdoConsistent)) {
+    } else if (!balance.depletionEvents && !usedProfileCorrection
+        && stats && Number(stats.n) >= 1 && hasOdo && (gpsRideCount === 0 || gpsOdoConsistent)) {
       confidence = 'medium'; confidenceLabel = 'Orta';
     }
     const warnings = [];
-    if (rawRemaining < 0) warnings.push('Hesaplanan tüketim depo kapasitesini aşıyor; yakıt göstergesi sıfıra sabitlendi.');
-    if (partialLiters && rawRemaining > capacity) warnings.push('Kısmi dolum kayıtları kapasiteyi aşıyor; tahmin depo kapasitesinde sınırlandı.');
+    if (balance.depletionEvents) warnings.push('Yakıt kayıtları, bir dolumdan önce depoda bulunandan fazla tüketim gösteriyor. Eksik dolum veya hatalı tüketim ortalaması tahmini bozabilir.');
+    if (balance.capacityClamps) warnings.push('Bir kısmi dolum kaydı hesaplanan depo kapasitesini aştı; tahmin depo kapasitesinde sınırlandı.');
+    if (usedProfileCorrection) warnings.push('Yakıt kayıtlarındaki tüketim ortalaması tutarsız olduğundan araç profilindeki tüketim değeri kullanıldı; güven düşük.');
+    else if (consumptionSource === 'profile') warnings.push('Tüketim ortalaması araç profilindeki manuel değerden alındı; kayıt verisiyle doğrulanmadı.');
     if (gpsIncomplete) warnings.push('GPS sürüş kayıtlarından en az biri eksik.');
-    if (consumptionSource === 'profile') warnings.push('Tüketim ortalaması araç profilindeki manuel değerden alındı; kayıt verisiyle doğrulanmadı.');
     if (!gpsRideCount) warnings.push('Son yakıt kaydından sonra GPS sürüşü kaydedilmemiş; kilometre sayacı esas alındı.');
 
     return {
@@ -153,7 +213,7 @@
       + '<div class="h-2 rounded-full bg-white/10 overflow-hidden mt-2"><div class="h-full rounded-full" style="width:' + e.percent.toFixed(1) + '%;background:' + bar + '"></div></div>'
       + '<div class="flex items-center justify-between gap-2 mt-2"><p class="text-[10px] text-slate-500">Kayıt + GPS + kilometre sayacı</p>'
       + '<span class="text-[10px] font-semibold ' + (e.confidence === 'high' ? 'text-emerald-400' : e.confidence === 'medium' ? 'text-amber-400' : 'text-red-400') + '">Güven: ' + esc(e.confidenceLabel) + '</span></div>'
-      + '<p class="text-[10px] text-slate-600 mt-1">Tüketim ortalaması: ' + e.consumption.toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' L/100 km (' + (e.consumptionSource === 'profile' ? 'araç profilindeki değer' : 'yakıt kayıtları') + ') · son tam depo: ' + esc(e.baselineDate || 'tarih yok') + '</p>'
+      + '<p class="text-[10px] text-slate-600 mt-1">Tüketim ortalaması: ' + e.consumption.toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' L/100 km (' + ((e.consumptionSource === 'profile' || e.consumptionSource === 'profile-correction') ? 'araç profilindeki değer' : 'yakıt kayıtları') + ') · son tam depo: ' + esc(e.baselineDate || 'tarih yok') + '</p>'
       + warnings + '</div>';
   }
 
