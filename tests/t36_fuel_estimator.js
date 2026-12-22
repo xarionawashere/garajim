@@ -1,0 +1,38 @@
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const root = path.dirname(process.argv[2]);
+const source = fs.readFileSync(path.join(root, 'src/js/fuel-estimator.js'), 'utf8');
+let fails = 0;
+function check(ok, name) { console.log((ok ? 'PASS ' : 'FAIL ') + name); if (!ok) fails++; }
+const logs = [
+ { date:'2026-01-01', km:'1000', liters:'10', full:true },
+ { date:'2026-01-10', km:'1300', liters:'9', full:true },
+ { date:'2026-01-15', km:'1400', liters:'2', full:false }
+];
+function run(v, rides) {
+ const ctx = { console, Date, Math, Number, String, Array, Object, JSON, window:{}, vehicles:[v],
+   fuelStats:()=>({avg:3,n:2}), getVehicleRides:()=>rides || [], ride:{running:false,dist:0,vehicleId:v.id},
+   localStorage:{getItem:()=>null,setItem:()=>{}}, document:{getElementById:()=>null} };
+ vm.createContext(ctx); vm.runInContext(source, ctx);
+ return { ctx, result:ctx.fuelEstimate(v) };
+}
+const base={id:'v1',km:'1400',tankLiters:'12',fuelLogs:logs};
+let x=run(base,[]);
+check(x.result.status==='estimated','Tam depo ve tüketim kaydıyla tahmin üretilir');
+check(Math.abs(x.result.distanceKm-400)<0.001,'Kilometre sayacı başlangıç tam deposundan mesafeyi hesaplar');
+check(Math.abs(x.result.remainingLiters-2)<0.001,'Kısmi dolumlar tüketimden sonra yakıta eklenir');
+check(Math.abs(x.result.percent-100/6)<0.01,'Yüzde depo kapasitesine göre hesaplanır');
+check(x.result.rangeKm>0 && x.result.confidence==='medium','Menzil ve güven seviyesi hesaplanır');
+const noTank=run({...base,tankLiters:''},[]).result;
+check(noTank.status==='unknown' && /depo kapasitesini/.test(noTank.reason),'Depo kapasitesi bilinmiyorsa sahte yüzde gösterilmez');
+const noFull=run({...base,fuelLogs:[{km:'1100',liters:'4',full:false}]},[]).result;
+check(noFull.status==='unknown','Tam depo referansı yoksa yakıt seviyesi tahmin edilmez');
+const rides=[{vehicleId:'v1',date:'2026-01-16',dist:50000,gap:false,incompleteGps:false}];
+const gps=run({...base,km:'1400'},rides).result;
+check(gps.distanceKm>=450 && gps.gpsRideCount===1,'Son yakıt kaydından sonraki GPS sürüşü hesaba katılır');
+check(gps.distanceKm!==400+50,'GPS ve kilometre mesafeleri körlemesine toplanmaz');
+const bad=run({...base,km:'900'},[]).result;
+check(bad.status==='estimated' && bad.distanceKm>=0,'Kilometre tutarsızlığında negatif mesafe üretilmez');
+check(typeof x.ctx.fuelEstimateMarkup==='function' && x.ctx.fuelEstimateMarkup(base).includes('Tahmini depo doluluğu'),'Araç kartı için tahmin arayüzü üretilir');
+process.exit(fails ? 1 : 0);
