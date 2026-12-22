@@ -19,7 +19,7 @@ function run(v, rides, activeRide, stats) {
    fuelStats:()=>stats === undefined ? ({avg:3,n:2}) : stats, getVehicleRides:()=>rides || [], ride:activeRide || {running:false,dist:0,vehicleId:v.id},
    localStorage:{getItem:()=>null,setItem:()=>{}}, document:{getElementById:()=>null} };
  vm.createContext(ctx); vm.runInContext(source, ctx);
- return { ctx, result:ctx.fuelEstimate(v) };
+ return { ctx, result:ctx.window.fuelEstimate(v) };
 }
 const base={id:'v1',km:'1400',tankLiters:'12',fuelLogs:logs};
 let x=run(base,[]);
@@ -43,7 +43,7 @@ const live=run({...base,km:'1400',fuelLogs:timestampedLogs},[],{running:true,pau
 check(live.distanceKm===150,'Yakıt kaydından sonra başlayan canlı GPS sürüşü tahmine eklenir');
 const bad=run({...base,km:'900'},[]).result;
 check(bad.status==='estimated' && bad.distanceKm>=0,'Kilometre tutarsızlığında negatif mesafe üretilmez');
-check(typeof x.ctx.fuelEstimateMarkup==='function' && x.ctx.fuelEstimateMarkup(base).includes('Tahmini depo doluluğu'),'Araç kartı için tahmin arayüzü üretilir');
+check(typeof x.ctx.window.fuelEstimateMarkup==='function' && x.ctx.window.fuelEstimateMarkup(base).includes('Tahmini depo doluluğu'),'Araç kartı için tahmin arayüzü üretilir');
 check(vehicleForm.includes('id="tankLiters"'),'Araç formu depo kapasitesini litre olarak alır');
 check(garage.includes('tankLiters: document.getElementById(\'tankLiters\').value.trim()') && garage.includes('fuelEstimateMarkup(v)'),'Depo kapasitesi kaydedilir ve tahmin araç ekranında gösterilir');
 check(index.includes('src/js/fuel-estimator.js') && index.indexOf('src/js/ride-session.js') < index.indexOf('src/js/fuel-estimator.js'),'Tahmin modülü GPS sürüş modülünden sonra yüklenir');
