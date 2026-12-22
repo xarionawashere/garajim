@@ -1039,6 +1039,7 @@ function setFilter(f) {
     const oldVehicleKm = v.km, oldFuelLogs = v.fuelLogs.slice(), oldHistory = Array.isArray(v.history) ? v.history.slice() : null;
     const entry = {
       date,
+      recordedAt: new Date().toISOString(),
       km,
       liters,
       cost,
