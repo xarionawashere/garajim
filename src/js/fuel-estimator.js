@@ -18,24 +18,10 @@
       .slice()
       .sort((a, b) => fuelEstimateNumber(a.km) - fuelEstimateNumber(b.km)
         || String(a.date || '').localeCompare(String(b.date || '')));
-    // If no confirmed full-tank reference exists, allow an explicitly user-entered
-    // current fuel level. Never infer a full tank from unknown/partial historical logs.
-    const manualBaseline = v.fuelEstimateBaseline && fuelEstimateNumber(v.fuelEstimateBaseline.km) >= 0
-      && fuelEstimateNumber(v.fuelEstimateBaseline.liters) >= 0
-      ? v.fuelEstimateBaseline : null;
-    if (manualBaseline) {
-      const baselineKm = fuelEstimateNumber(manualBaseline.km);
-      for (let i = logs.length - 1; i >= 0; i--) {
-        if (fuelEstimateNumber(logs[i].km) <= baselineKm) logs.splice(i, 1);
-      }
-      logs.unshift({ km: String(baselineKm), liters: String(manualBaseline.liters),
-        date: manualBaseline.date || new Date().toISOString().slice(0, 10), full: true, _manualBaseline: true });
-    }
     const fullIndex = logs.reduce((idx, f, i) => f.full !== false ? i : idx, -1);
     if (fullIndex < 0) return {
       status: 'unknown',
-      reason: 'Geçmişte doğrulanmış tam depo kaydı yok. Mevcut yakıt miktarını bir kez belirleyerek tahmini başlatabilirsin.',
-      needsBaseline: true
+      reason: 'Geçmişte doğrulanmış tam depo kaydı yok. Depoyu bir sonraki doldurduğunda “Depoyu doldurdum” seçeneğini işaretle; tahmin o kayıttan sonra otomatik başlayacak.'
     };
 
     const baseline = logs[fullIndex];
@@ -121,7 +107,7 @@
     // Replay the tank balance in odometer order. A later refuel must never be
     // reduced by fuel that the previous segment already consumed below zero.
     function replayFuelBalance(rate) {
-      let fuel = baseline._manualBaseline ? fuelEstimateNumber(baseline.liters) : capacity;
+      let fuel = capacity;
       let pointKm = baseKm;
       let depletionEvents = 0;
       let capacityClamps = 0;
@@ -214,11 +200,9 @@
     const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     if (e.status !== 'estimated') {
       const note = e.reason || 'Yakıt tahmini için yeterli veri yok.';
-      const action = e.needsBaseline && v && v.id != null
-        ? '<button type="button" class="mt-2 rounded-lg bg-amber-500 px-3 py-2 text-xs font-semibold text-black" onclick="fuelEstimateSetBaseline(\'' + esc(v.id) + '\')">Mevcut yakıt seviyesini ayarla</button>' : '';
       return '<div class="mt-3 rounded-xl border border-white/10 bg-black/30 p-3" role="status">'
         + '<p class="text-xs font-semibold text-slate-300"><i class="fa-solid fa-gauge mr-1.5 text-amber-400"></i>Tahmini depo durumu hesaplanamadı</p>'
-        + '<p class="text-[11px] text-slate-500 mt-1">' + esc(note) + '</p>' + action + '</div>';
+        + '<p class="text-[11px] text-slate-500 mt-1">' + esc(note) + '</p></div>';
     }
     const color = e.percent <= 15 ? 'text-red-400' : e.percent <= 35 ? 'text-amber-400' : 'text-emerald-400';
     const bar = e.percent <= 15 ? '#ef4444' : e.percent <= 35 ? '#f59e0b' : '#10b981';
@@ -236,24 +220,6 @@
       + warnings + '</div>';
   }
 
-  function fuelEstimateSetBaseline(vehicleId) {
-    const list = typeof vehicles !== 'undefined' && Array.isArray(vehicles) ? vehicles : [];
-    const v = list.find(x => String(x.id) === String(vehicleId));
-    if (!v) { alert('Araç bulunamadı.'); return; }
-    const capacity = fuelEstimateNumber(v.tankLiters) || fuelEstimateNumber(v.tank);
-    if (!(capacity > 0) || capacity > 300) { alert('Önce araç düzenlemeden depo kapasitesini litre olarak gir.'); return; }
-    const currentKm = fuelEstimateNumber(v.km != null ? v.km : v.mileage);
-    if (!(currentKm > 0)) { alert('Önce aracın güncel kilometre sayacını gir.'); return; }
-    const currentLiters = prompt('Depoda şu anda yaklaşık kaç litre yakıt var? (0–' + capacity + ' L)\nBu değer tahmindir; emin değilsen yaklaşık bir değer gir.', '');
-    if (currentLiters == null || String(currentLiters).trim() === '') return;
-    const liters = fuelEstimateNumber(currentLiters);
-    if (liters == null || liters < 0 || liters > capacity) { alert('Litre değeri 0 ile ' + capacity + ' arasında olmalı.'); return; }
-    v.fuelEstimateBaseline = { km: currentKm, liters, date: new Date().toISOString().slice(0, 10), source: 'user-estimate' };
-    if (typeof persist === 'function') persist();
-    if (typeof openDetail === 'function') openDetail(v.id);
-  }
-
   window.fuelEstimate = fuelEstimate;
   window.fuelEstimateMarkup = fuelEstimateMarkup;
-  window.fuelEstimateSetBaseline = fuelEstimateSetBaseline;
 })();
