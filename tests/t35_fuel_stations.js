@@ -29,7 +29,7 @@ check(mod.includes('RFS_CACHE_TTL') && mod.includes('RFS_MIN_REQUEST_GAP') && mo
 check(mod.includes('lastFetchAt = now') && mod.includes('5 km içinde harita verisinde istasyon bulunamadı'), 'Önbellek tekrar tekrar çizime neden olmaz ve boş sonuç açıklanır');
 check(mod.includes('movedSinceRender >= 250') && mod.includes('lastRenderedAt >= 15000'), 'GPS sık güncellenirken harita işaretçileri her saniye baştan çizilmez');
 check(mod.includes('nvRouteTo({ name: station.name') && mod.includes('textContent = station.name') && !mod.includes('openExternal('), 'İstasyon seçimi yalnızca dahili navigasyonu kullanır; isimler HTML olarak çalıştırılmaz');
-check(mod.includes('Yakıt uyumu doğrulanmadı') && settings.includes('canlı fiyat karşılaştırması sunulmaz'), 'Eksik uyumluluk/fiyat verisi kesin bilgi gibi sunulmaz');
+check(mod.includes('Harita verisinde yakıt etiketi yok') && settings.includes('canlı fiyat karşılaştırması sunulmaz'), 'Eksik uyumluluk/fiyat verisi kesin bilgi gibi sunulmaz');
 try { new vm.Script(mod, { filename: 'src/js/ride-fuel-stations.js' }); check(true, 'Yeni istasyon modülü JavaScript sözdizimi geçerlidir'); }
 catch (error) { check(false, 'Yeni istasyon modülü JavaScript sözdizimi geçerlidir: ' + error.message); }
 check(changelog.includes('Açık Dünya yakıt istasyonları') && changelog.includes('Android Auto'), 'Birleşik değişiklik günlüğü Android Auto ve yakıt istasyonu özelliklerini kapsar');

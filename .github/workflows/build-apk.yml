@@ -1,11 +1,27 @@
 name: APK Olustur
 
 on:
-  push:
-    branches: [ main, master ]
-    tags: [ 'v*' ]
+  # Kota: push ve tag derlemeleri kapalı kalır. İlgili dosyalara dokunan
+  # PR değişiklikleri build kapısını açar; build işi yalnızca PR #21 dalında çalışır.
   pull_request:
-    branches: [ main, master ]
+    branches: [ main ]
+    types: [ opened, synchronize, reopened ]
+    paths:
+      - '.github/workflows/build-apk.yml'
+      - 'src/js/ride-fuel-stations.js'
+      - 'src/views/ride-map.html'
+      - 'src/js/ride-session.js'
+      - 'src/js/fuel-estimator.js'
+      - 'tests/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'build-web.js'
+      - 'index.html'
+      - 'scripts/**'
+      - 'native-android/**'
+      - 'native-wear/**'
+      - 'icon.png'
+      - 'icon-foreground.png'
   workflow_dispatch:
     inputs:
       skip_tests:
@@ -20,6 +36,8 @@ on:
 
 jobs:
   build:
+    # Quota guard: only this explicitly requested PR may consume a runner on PR events.
+    if: ${{ github.event_name != 'pull_request' || github.head_ref == 'feature/open-world-low-fuel-station-panel' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
