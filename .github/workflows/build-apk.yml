@@ -1,8 +1,9 @@
 name: APK Olustur
 
 on:
-  # Kota: push ve tag derlemeleri kapalı kalır. İlgili dosyalara dokunan
-  # PR değişiklikleri build kapısını açar; build işi yalnızca PR #21 dalında çalışır.
+  push:
+    branches: [ main ]
+  # Kota için PR derlemeleri aşağıdaki dosya ve dal filtreleriyle sınırlı.
   pull_request:
     branches: [ main ]
     types: [ opened, synchronize, reopened ]
