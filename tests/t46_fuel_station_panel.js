@@ -46,11 +46,11 @@ check(code.includes('rideFuelStationsNormalizeFuelTags') &&
   'OSM etiketleri kaynakta bulunmayan anahtarları undefined olarak oluşturmaz');
 check(/^  workflow_dispatch:/m.test(workflow) &&
   /^  pull_request:/m.test(workflow) &&
-  !/^  push:/m.test(workflow) &&
-  !/^  tags:/m.test(workflow) &&
+  /^  push:\n    branches: \[ main \]$/m.test(workflow) &&
+  !/^ +tags:/m.test(workflow) &&
   workflow.includes('paths:') &&
   workflow.includes("github.head_ref == 'feature/open-world-low-fuel-station-panel'"),
-  'APK derlemesi yalnızca ilgili dosya değişikliği olan PR #21 üzerinde otomatik çalışır; genel push/tag CI kapalıdır');
+  'APK main push ile derlenir, PR #21 dosya filtresi korunur ve tag tetikleyicisi kapalıdır');
 check(code.includes('nvRouteTo({ name: station.name, lat: station.lat, lng: station.lng })') &&
   !code.includes('openExternal('),
   'İstasyon seçimi harici uygulama açmadan dahili navigasyona gider');
