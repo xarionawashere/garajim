@@ -21,6 +21,11 @@ The repository root keeps the project overview and current release history. Supp
 - [WEAROS-MINI-HARITA.md](./guides/WEAROS-MINI-HARITA.md)
 - [YAMA-DOSYALARI.txt](./guides/YAMA-DOSYALARI.txt)
 
+## Current implementation notes
+
+- [PR-21-INCELEME-VE-DUZELTME.md](./PR-21-INCELEME-VE-DUZELTME.md) — PR #21 bulguları, düzeltmeler ve doğrulama durumu.
+- [GITHUB-ACTIONS-POLITIKASI.md](./GITHUB-ACTIONS-POLITIKASI.md) — Kota korumalı, varsayılan olarak manuel Actions çalıştırma kuralı.
+
 ## Archived reports and release notes
 
 These files are retained for historical context; they describe earlier versions and checks.
