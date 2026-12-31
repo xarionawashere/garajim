@@ -1,6 +1,6 @@
 {
   "name": "garajim-app",
-  "version": "1.4.9",
+  "version": "1.5.0",
   "private": true,
   "scripts": {
     "build:web": "node build-web.js",
